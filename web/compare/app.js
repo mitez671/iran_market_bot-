@@ -77,7 +77,7 @@
     renderMarketsCard();
     renderGlobalCard();
     renderYearsCard();
-    window.MC_APP = { state, selectAsset, renderAll, applyData };
+    window.MC_APP = { state, selectAsset, renderAll, applyData, chart: LineChart, COLORS, nameOf, fullNameOf, groupOf, refreshCompare: renderAll };
   }
 
   // جایگزینی داده‌ی برنامه با نسخه‌ی تازه (دکمه‌ی به‌روزرسانی)
@@ -91,6 +91,7 @@
     state.showAllGroup = false; state.showAllInd = false;
     state.colorMap = {};
     renderAll();
+    if (window.MC_TABS && window.MC_TABS.refresh) { try { window.MC_TABS.refresh(); } catch (e) { console.warn(e); } }
   }
 
   function renderShell() {

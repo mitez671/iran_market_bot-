@@ -441,6 +441,12 @@ GLOBAL = [
     ('brent', 'نفت برنت', 'BZ=F', 'usd'), ('wti', 'نفت WTI', 'CL=F', 'usd'), ('copper', 'مس', 'HG=F', 'usd'),
     ('natgas', 'گاز طبیعی', 'NG=F', 'usd'), ('dxy', 'شاخص دلار', 'DX-Y.NYB', 'index'), ('btc', 'بیت‌کوین', 'BTC-USD', 'usd'),
     ('eth', 'اتریوم', 'ETH-USD', 'usd'), ('eurusd', 'یورو/دلار', 'EURUSD=X', 'usd'),
+    # کالاهای کشاورزی و فلزی (برای تحلیل پیوند جهانی به صنایع ایران) — قیمت این قراردادها به سنت است
+    ('corn', 'ذرت', 'ZC=F', 'index', ' سنت'), ('wheat', 'گندم', 'ZW=F', 'index', ' سنت'),
+    ('soybean', 'سویا', 'ZS=F', 'index', ' سنت'), ('soymeal', 'کنجاله سویا', 'ZM=F', 'index', ' سنت'),
+    ('sugar', 'شکر', 'SB=F', 'index', ' سنت'), ('coffee', 'قهوه', 'KC=F', 'index', ' سنت'),
+    ('cocoa', 'کاکائو', 'CC=F', 'index', ' دلار/تن'), ('cotton', 'پنبه', 'CT=F', 'index', ' سنت'),
+    ('aluminum', 'آلومینیوم', 'ALI=F', 'usd'), ('platinum', 'پلاتین', 'PL=F', 'usd'),
 ]
 def curl_text(url, timeout=30):
     import subprocess
@@ -573,9 +579,10 @@ def main():
     print('۵) بازار جهانی (Yahoo)...')
     glob = {}
     for row in GLOBAL:
-        name, label, sym, unit = row
+        name, label, sym, unit = row[:4]
         try:
             glob[name] = global_series(sym); glob[name]['label'] = label; glob[name]['unit'] = unit
+            if len(row) > 4: glob[name]['unitLabel'] = row[4]
             print('   ✓', name, len(glob[name]['m']), 'ماه', flush=True)
         except Exception as e:
             print('  !', name, sym, e, file=sys.stderr)
@@ -605,7 +612,7 @@ def main():
         assets['mac_' + k] = {'t': 'mac', 'name': {'usd': 'دلار آمریکا', 'eur': 'یورو', 'gold18': 'طلای ۱۸ عیار (گرم)', 'coin': 'سکه امامی',
                                                    'mesghal': 'مثقال طلا', 'tether': 'تتر'}.get(k, k), **v}
     for k, v in glob.items():
-        assets['glo_' + k] = {'t': 'glo', 'name': v.get('label', k), 'unit': v.get('unit', 'usd'), **{kk: v[kk] for kk in ('m', 'd')}}
+        assets['glo_' + k] = {'t': 'glo', 'name': v.get('label', k), 'unit': v.get('unit', 'usd'), **({'unitLabel': v['unitLabel']} if v.get('unitLabel') else {}), **{kk: v[kk] for kk in ('m', 'd')}}
 
     # تاریخ آخرین داده
     def last_date(a):

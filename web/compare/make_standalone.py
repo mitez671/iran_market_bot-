@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""ساخت index_standalone.html از index.html + style.css + core.js + data.js + app.js + live.js
+"""ساخت index_standalone.html از index.html + style.css + core.js + data.js + app.js + analysis.js + tabs.js + live.js
 (همه‌چیز در یک فایل؛ برای باز کردن مستقیم روی گوشی بدون فایل‌های کنارش)
 
 اجرا:  python3 make_standalone.py
@@ -8,7 +8,7 @@
 import os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-JS_FILES = ('core.js', 'data.js', 'app.js', 'live.js')
+JS_FILES = ('core.js', 'data.js', 'app.js', 'analysis.js', 'tabs.js', 'live.js')
 
 def read(name):
     with open(os.path.join(HERE, name), encoding='utf-8') as f:

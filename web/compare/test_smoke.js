@@ -37,7 +37,7 @@ const ctx = {
 ctx.window = ctx; ctx.globalThis = ctx; ctx.self = ctx;
 vm.createContext(ctx);
 const load = f => vm.runInContext(fs.readFileSync(path.join(DIR, f), 'utf8'), ctx, { filename: f });
-load('core.js'); load('data.js'); load('app.js'); load('live.js');
+load('core.js'); load('data.js'); load('app.js'); load('analysis.js'); load('tabs.js'); load('live.js');
 const M = ctx.MC_APP;
 if (!M) { console.error('MC_APP ساخته نشد'); process.exit(1); }
 

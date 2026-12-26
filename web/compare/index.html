@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#080c1a">
-<title>رصد بازار — مقایسه تاریخچه بازارها و نمادها</title>
+<title>رصد بازار — مقایسه، تحلیل و بررسی بازارها و نمادهای ایران و جهان</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -15,7 +15,7 @@
     <div class="logo">📈</div>
     <div class="brand-txt">
       <h1>رصد بازار</h1>
-      <p>مقایسه‌ی تاریخچه‌ی نمادها، صنایع، طلا، دلار و بازارهای جهانی</p>
+      <p>مقایسه‌ی تاریخچه، تحلیل الگوریتمی، صنایع، طلا و ارز و بازار جهانی</p>
     </div>
     <div class="top-tools">
       <span class="asof" id="asOf" title="تاریخ آخرین داده‌ی این نسخه"></span>
@@ -23,76 +23,107 @@
     </div>
   </div>
   <p id="updStatus" class="upd-status hidden" aria-live="polite"></p>
-  <div class="picker">
-    <button id="pickBtn" class="pick-btn" type="button" aria-haspopup="dialog">
-      <span class="pick-txt" id="pickTxt">…</span><span class="pick-caret">▾</span>
-    </button>
-    <div id="quick" class="chips quick"></div>
-  </div>
 </header>
 
-<nav id="ranges" class="ranges" aria-label="بازه‌ی زمانی"></nav>
+<nav id="tabs" class="tabs" role="tablist" aria-label="بخش‌های برنامه">
+  <button type="button" data-tab="compare" class="on" role="tab">📊 مقایسه تاریخچه</button>
+  <button type="button" data-tab="analysis" role="tab">🧠 تحلیل الگوریتمی</button>
+  <button type="button" data-tab="link" role="tab">🔗 پیوند جهانی به ایران</button>
+  <button type="button" data-tab="data" role="tab">⚖️ داده‌ها کنار هم</button>
+  <button type="button" data-tab="sectors" role="tab">🏭 صنایع</button>
+  <button type="button" data-tab="indices" role="tab">📈 شاخص‌ها</button>
+  <button type="button" data-tab="macro" role="tab">🪙 طلا، سکه و ارز</button>
+  <button type="button" data-tab="global" role="tab">🌍 بازار جهانی</button>
+  <button type="button" data-tab="top" role="tab">⭐ برترین‌ها</button>
+</nav>
 
-<main>
-  <section id="overview" class="card hero"></section>
-  <section id="insights" class="insights" aria-label="نکته‌های مهم"></section>
+<main id="appMain">
+  <!-- ============================ تب ۱: مقایسه‌ی تاریخچه (همان برنامه‌ی قبلی) ============================ -->
+  <section id="pane-compare" class="tab-pane on" role="tabpanel">
+    <div class="picker">
+      <button id="pickBtn" class="pick-btn" type="button" aria-haspopup="dialog">
+        <span class="pick-txt" id="pickTxt">…</span><span class="pick-caret">▾</span>
+      </button>
+      <div id="quick" class="chips quick"></div>
+    </div>
 
-  <section class="card" id="chartCard">
-    <div class="card-head">
-      <h2><span class="ico">📊</span> مقایسه‌ی روند رشد</h2>
-      <div class="segs">
-        <div class="seg" id="unitSeg" role="group" aria-label="واحد مقایسه">
-          <button type="button" data-unit="rial" class="on">ریال</button><button type="button" data-unit="usd">دلار</button>
-        </div>
-        <div class="seg" id="logSeg" role="group" aria-label="مقیاس نمودار">
-          <button type="button" data-log="1" class="on">لگاریتمی</button><button type="button" data-log="0">خطی</button>
+    <nav id="ranges" class="ranges" aria-label="بازه‌ی زمانی"></nav>
+
+    <section id="overview" class="card hero"></section>
+    <section id="insights" class="insights" aria-label="نکته‌های مهم"></section>
+
+    <section class="card" id="chartCard">
+      <div class="card-head">
+        <h2><span class="ico">📊</span> مقایسه‌ی روند رشد</h2>
+        <div class="segs">
+          <div class="seg" id="unitSeg" role="group" aria-label="واحد مقایسه">
+            <button type="button" data-unit="rial" class="on">ریال</button><button type="button" data-unit="usd">دلار</button>
+          </div>
+          <div class="seg" id="logSeg" role="group" aria-label="مقیاس نمودار">
+            <button type="button" data-log="1" class="on">لگاریتمی</button><button type="button" data-log="0">خطی</button>
+          </div>
         </div>
       </div>
-    </div>
-    <div id="peers" class="chips peers"></div>
-    <div class="chart-wrap">
-      <canvas id="chart" aria-label="نمودار مقایسه‌ی روند رشد"></canvas>
-      <div class="tip" id="tip"></div>
-    </div>
-    <p class="note" id="chartNote"></p>
+      <div id="peers" class="chips peers"></div>
+      <div class="chart-wrap">
+        <canvas id="chart" aria-label="نمودار مقایسه‌ی روند رشد"></canvas>
+        <div class="tip" id="tip"></div>
+      </div>
+      <p class="note" id="chartNote"></p>
+    </section>
+
+    <section class="card" id="groupCard">
+      <div class="card-head"><h2><span class="ico">🧩</span> <span id="groupTitle">هم‌گروهی‌ها</span></h2></div>
+      <div id="groupBody"></div>
+    </section>
+
+    <section class="card" id="industriesCard">
+      <div class="card-head"><h2><span class="ico">🏭</span> <span id="indTitle">گروه‌های بورسی</span></h2></div>
+      <div id="indBody"></div>
+    </section>
+
+    <section class="card" id="marketsCard">
+      <div class="card-head"><h2><span class="ico">⚖️</span> بازارهای رقیب</h2></div>
+      <div id="marketsBody"></div>
+    </section>
+
+    <section class="card" id="globalCard">
+      <div class="card-head"><h2><span class="ico">🌍</span> گزارش بازار جهانی</h2></div>
+      <div id="globInsight" class="mini-insights"></div>
+      <div id="globChips" class="chips peers"></div>
+      <div class="chart-wrap">
+        <canvas id="gChart" aria-label="نمودار بازارهای جهانی"></canvas>
+        <div class="tip" id="gTip"></div>
+      </div>
+      <div id="globBody"></div>
+    </section>
+
+    <section class="card" id="yearsCard">
+      <div class="card-head"><h2><span class="ico">🗓️</span> سال به سال (شمسی)</h2></div>
+      <div id="yearsBody" class="heat-wrap"></div>
+    </section>
+
+    <footer class="foot">
+      <p id="footSrc"></p>
+      <p>این برنامه فقط تاریخچه را مقایسه می‌کند و توصیه‌ی خرید یا فروش نیست. بازده‌های گذشته تضمینی برای آینده نیستند.
+        قیمت‌ها تعدیل‌شده‌اند (اثر افزایش سرمایه و سود نقدی حذف شده) تا رشد واقعی قابل مقایسه باشد.
+        داده‌ها در زمان ساخت فایل ذخیره شده‌اند و برنامه بدون اینترنت و بدون سرور کار می‌کند.</p>
+    </footer>
   </section>
 
-  <section class="card" id="groupCard">
-    <div class="card-head"><h2><span class="ico">🧩</span> <span id="groupTitle">هم‌گروهی‌ها</span></h2></div>
-    <div id="groupBody"></div>
-  </section>
+  <!-- ============================ تب‌های دیگر (با tabs.js پر می‌شوند) ============================ -->
+  <section id="pane-analysis" class="tab-pane" role="tabpanel"><div id="analysisBody" class="pane-body"></div></section>
+  <section id="pane-link" class="tab-pane" role="tabpanel"><div id="linkBody" class="pane-body"></div></section>
+  <section id="pane-data" class="tab-pane" role="tabpanel"><div id="dataBody" class="pane-body"></div></section>
+  <section id="pane-sectors" class="tab-pane" role="tabpanel"><div id="sectorsBody" class="pane-body"></div></section>
+  <section id="pane-indices" class="tab-pane" role="tabpanel"><div id="indicesBody" class="pane-body"></div></section>
+  <section id="pane-macro" class="tab-pane" role="tabpanel"><div id="macroBody" class="pane-body"></div></section>
+  <section id="pane-global" class="tab-pane" role="tabpanel"><div id="globalBody" class="pane-body"></div></section>
+  <section id="pane-top" class="tab-pane" role="tabpanel"><div id="topBody" class="pane-body"></div></section>
 
-  <section class="card" id="industriesCard">
-    <div class="card-head"><h2><span class="ico">🏭</span> <span id="indTitle">گروه‌های بورسی</span></h2></div>
-    <div id="indBody"></div>
-  </section>
-
-  <section class="card" id="marketsCard">
-    <div class="card-head"><h2><span class="ico">⚖️</span> بازارهای رقیب</h2></div>
-    <div id="marketsBody"></div>
-  </section>
-
-  <section class="card" id="globalCard">
-    <div class="card-head"><h2><span class="ico">🌍</span> گزارش بازار جهانی</h2></div>
-    <div id="globInsight" class="mini-insights"></div>
-    <div id="globChips" class="chips peers"></div>
-    <div class="chart-wrap">
-      <canvas id="gChart" aria-label="نمودار بازارهای جهانی"></canvas>
-      <div class="tip" id="gTip"></div>
-    </div>
-    <div id="globBody"></div>
-  </section>
-
-  <section class="card" id="yearsCard">
-    <div class="card-head"><h2><span class="ico">🗓️</span> سال به سال (شمسی)</h2></div>
-    <div id="yearsBody" class="heat-wrap"></div>
-  </section>
-
-  <footer class="foot">
-    <p id="footSrc"></p>
-    <p>این برنامه فقط تاریخچه را مقایسه می‌کند و توصیه‌ی خرید یا فروش نیست. بازده‌های گذشته تضمینی برای آینده نیستند.
-      قیمت‌های تعدیل‌شده‌اند (اثر افزایش سرمایه و سود نقدی حذف شده) تا رشد واقعی قابل مقایسه باشد.
-      داده‌ها در زمان ساخت فایل ذخیره شده‌اند و برنامه بدون اینترنت و بدون سرور کار می‌کند.</p>
+  <footer class="foot foot-main">
+    <p id="footSrc2"></p>
+    <p>این برنامه ابزار کمک‌آموزشی است، نه مشاور سرمایه‌گذاری. تحلیل‌های الگوریتمی و پیوند کالاها بر پایه‌ی تاریخچه‌ی قیمت‌اند و ممکن است اشتباه کنند؛ بازده‌ی گذشته تضمین آینده نیست.</p>
   </footer>
 </main>
 
@@ -109,6 +140,8 @@
 <script src="core.js"></script>
 <script src="data.js"></script>
 <script src="app.js"></script>
+<script src="analysis.js"></script>
+<script src="tabs.js"></script>
 <script src="live.js"></script>
 </body>
 </html>

@@ -36,7 +36,7 @@ const ctx = {
 ctx.window = ctx; ctx.globalThis = ctx; ctx.self = ctx;
 vm.createContext(ctx);
 const load = f => vm.runInContext(fs.readFileSync(path.join(DIR, f), 'utf8'), ctx, { filename: f });
-load('core.js'); load('data.js'); load('app.js'); load('live.js');
+load('core.js'); load('data.js'); load('app.js'); load('analysis.js'); load('tabs.js'); load('live.js');
 
 const assert = (cond, msg) => { if (!cond) { console.log('✗ ' + msg); process.exitCode = 1; } else console.log('✓ ' + msg); };
 
@@ -82,6 +82,14 @@ const assert = (cond, msg) => { if (!cond) { console.log('✗ ' + msg); process.
   assert(bad.length === 0, 'بعد از به‌روزرسانی رندرها سالم‌اند' + (bad.length ? ' (' + bad.join(',') + ')' : ''));
   assert(document.getElementById('updateBtn').disabled === false && document.getElementById('updateBtn').textContent === '🔄 به‌روزرسانی', 'دکمه به حالت عادی برگشت');
   assert(document.getElementById('updateBtn').listeners.click && document.getElementById('updateBtn').listeners.click.length === 1, 'کلیک دکمه وصل شد');
+  // تب‌های دیگر هم بعد از به‌روزرسانی داده باید دوباره رندر شوند
+  ctx.MC_TABS.T.range = '1y'; ctx.MC_TABS.T.unit = 'rial'; ctx.MC_TABS.setTab('data');
+  assert(els.dataBody.innerHTML.length > 1000, 'تب داده‌ها رندر شد');
+  const r1b = await L.onUpdate();
+  void r1b;
+  assert(!/NaN|undefined|Infinity|\[object/.test(els.dataBody.innerHTML), 'بعد از به‌روزرسانی تب فعال سالم ماند');
+  ctx.MC_TABS.setTab('compare');
+
 
   // ۳) بار دوم با همان داده: «همین حالا به‌روز است»
   const r2 = await L.onUpdate();
