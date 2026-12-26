@@ -512,6 +512,176 @@ def global_series(sym):
         print('  ! روزانه', sym, e, file=sys.stderr)
     return finish_series(monthly, daily)
 
+# ---------------------------------------------------------------- صندوق‌ها و اوراق (منابع عمومی)
+FUND_CATS = [
+    ('gold', 'طلا'), ('silver', 'نقره'), ('fixed-income', 'درآمد ثابت'), ('equity', 'سهامی'),
+    ('leveraged', 'اهرمی'), ('mixed', 'مختلط'), ('sector', 'بخشی'), ('index', 'شاخصی'),
+]
+_FUND_COLS = {
+    'قیمت': 'price', 'حباب': 'bubble', 'NAV ابطال': 'nav', 'دارایی ↓': 'assets',
+    '۱ ماه': 'r1m', '۳ ماه': 'r3m', '۶ ماه': 'r6m', '۱ سال': 'r1y', 'از ابتدای سال': 'rytd',
+    'سود سالانه‌شده ۳۰ روز': 'y30', 'سود سالانه‌شده ۹۰ روز': 'y90',
+    'نوسان ۱ سال': 'vol', 'بتا': 'beta', 'بیشترین افت ۱ سال': 'maxdd', 'ورود پول ۳۰ روز': 'inflow',
+    'صنعت هدف': 'target', 'شاخص مبنا': 'target', 'مدیر': 'mgr', 'نوع': 'trade',
+}
+
+def _plain(x):
+    return html.unescape(re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', x))).strip()
+
+def html_tables(h):
+    out = []
+    for m in re.finditer(r'<table[^>]*>', h):
+        seg = h[m.start():]
+        e = seg.find('</table>')
+        if e >= 0: seg = seg[:e]
+        head, _, body = seg.partition('</thead>')
+        ths = [html.unescape(re.sub(r'<[^>]+>', '', x)).strip() for x in re.findall(r'<th[^>]*>(.*?)</th>', head, re.S)]
+        rows = []
+        for r in re.findall(r'<tr[^>]*>(.*?)</tr>', body, re.S):
+            cells = [_plain(c) for c in re.findall(r'<t[hd][^>]*>(.*?)</t[hd]>', r, re.S)]
+            if cells: rows.append(cells)
+        out.append((ths, rows))
+    return out
+
+def pct_in(txt):
+    """'کاهش −۱٫۳۹٪' → -1.39 ؛ 'بدون تغییر ۰٫۰۰٪' → 0.0"""
+    if not txt: return None
+    m = re.search(r'([+\-−]?)\s*(\d[\d\u066b\u066c,.]*)\s*٪', fa_digits(txt))
+    if not m: return None
+    v = num(m.group(2))
+    if v is None: return None
+    neg = m.group(1) in ('-', '−') or 'کاهش' in txt
+    return -v if neg else v
+
+def toman_trillion(txt):
+    """مقدار بر حسب همت (تریلیون تومان): '۳۵۳ همت' → 353 ؛ '۸۲۱ میلیارد تومان' → 0.821"""
+    if not txt: return None
+    v = num(txt)
+    if v is None: return None
+    if 'هزار میلیارد' in txt: return v
+    if 'میلیارد' in txt: return v / 1000.0
+    return v
+
+def value_bn(txt):
+    """ارزش معاملات به میلیارد: '۱۲۸٫۴۷۷ میلیارد' → 128.477 ؛ '۹۷٫۷ هزار میلیارد' → 97700 ؛ '۴۷۷ میلیون' → 0.477"""
+    if not txt: return None
+    v = num(txt)
+    if v is None: return None
+    if 'هزار میلیارد' in txt: return v * 1000.0
+    if 'میلیارد' in txt: return v
+    if 'میلیون' in txt: return v / 1000.0
+    return v
+
+def signed_txt(txt):
+    """'−۲ همت' → -2 ؛ '+ ۱٫۵ همت' → 1.5 ؛ '−۷۸۵ میلیارد تومان' → -0.785"""
+    if not txt: return None
+    v = toman_trillion(txt)
+    if v is None: return None
+    return -v if ('-' in txt or '−' in txt) else v
+
+def fetch_funds():
+    """صندوق‌های سرمایه‌گذاری از صفحه‌های عمومی bourseeye (۸ دسته)."""
+    def one(cat):
+        cid, label = cat
+        h = fetch('https://bourseeye.com/funds/' + cid)
+        ts = html_tables(h)
+        if not ts: return []
+        ths, rows = ts[0]
+        cols = {i: _FUND_COLS.get(t) for i, t in enumerate(ths)}
+        out = []
+        for r in rows:
+            if len(r) < 2 or not r[0]: continue
+            f = {'name': r[0], 'cat': cid, 'type': label}
+            for i, c in enumerate(r):
+                key = cols.get(i)
+                if not key: continue
+                if key == 'price':
+                    f['price'] = num(c); f['chg'] = pct_in(c)
+                elif key == 'bubble':
+                    f['bubble'] = pct_in(c)
+                elif key == 'assets':
+                    f['assets'] = toman_trillion(c)
+                elif key == 'inflow':
+                    f['inflow'] = signed_txt(c)
+                elif key in ('r1m', 'r3m', 'r6m', 'r1y', 'rytd', 'maxdd'):
+                    f[key] = pct_in(c)
+                elif key in ('y30', 'y90', 'vol'):
+                    f[key] = pct_in(c)
+                elif key == 'beta':
+                    f[key] = num(c)
+                elif key in ('target', 'mgr', 'trade'):
+                    if c and c != '-' and c != '—': f[key] = c
+                elif key == 'nav':
+                    f[key] = num(c)
+            if f.get('nav') is None and f.get('price') is None and f.get('assets') is None: continue
+            out.append(f)
+        return out
+    merged = {}
+    order = []
+    with ThreadPoolExecutor(4) as ex:
+        for lst in ex.map(one, FUND_CATS):
+            for f in lst:
+                k = f['name']
+                if k not in merged:
+                    merged[k] = f; order.append(k)
+                else:
+                    old = merged[k]
+                    for kk, vv in f.items():
+                        if old.get(kk) is None and vv is not None: old[kk] = vv
+                    if len(f) > len(old): old.update({kk: vv for kk, vv in f.items() if vv is not None})
+    items = [merged[k] for k in order]
+    items.sort(key=lambda x: -(x.get('assets') or 0))
+    return {'built': time.strftime('%Y-%m-%d %H:%M'), 'items': items}
+
+def bond_cat(sym, name):
+    s = (sym or '').replace(' ', ''); n = name or ''
+    if s.startswith('اخزا') or ('اسناد' in n and 'خزانه' in n): return 'اخزا'
+    if s.startswith('گام') or 'گام' in n or 'اعتبار مولد' in n: return 'گام'
+    if any(k in n for k in ('مرابحه', 'اجاره', 'منفعت', 'مشارکت', 'صکوک', 'سلف', 'استصناع', 'رهنی', 'خرید دین', 'مضاربه', 'جعاله', 'مزارعه', 'مساقات')): return 'صکوک'
+    return 'سایر'
+
+def fetch_bonds():
+    """اوراق بدهی (اخزا، گام، صکوک) از جدول عمومی شاخص‌بان."""
+    h = fetch('https://www.shakhesban.com/markets/bond')
+    rows = None
+    for ths, rr in reversed(html_tables(h)):
+        good = [r for r in rr if len(r) >= 19 and r[0] and r[0] != 'نماد' and num(r[4]) is not None]
+        if len(good) >= 3:
+            rows = good; break
+    if not rows: raise RuntimeError('جدول اوراق پیدا نشد')
+    def jm(s):
+        m = re.match(r'^(\d{4})/(\d{1,2})/(\d{1,2})', fa_digits(s or ''))
+        if not m: return None
+        gy, gm, gd = jalali_to_gregorian(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+        import datetime
+        return datetime.date(gy, gm, gd)
+    items = []
+    as_of = ''
+    for r in rows:
+        sym, name = r[0], r[1]
+        b = {
+            'sym': sym, 'name': name, 'cat': bond_cat(sym, name), 'market': r[3],
+            'last': num(r[4]), 'chg': num(r[6]), 'close': num(r[7]), 'close_chg': num(r[9]),
+            'date': r[10], 'trades': num(r[11]), 'vol': num(r[12]),
+            'val': value_bn(r[13]) if len(r) > 13 else None,
+            'avg': num(r[14]), 'yesterday': num(r[15]), 'first': num(r[16]),
+            'ytm': num(r[17]), 'mat': r[18],
+            'pay': r[19] if len(r) > 19 and r[19] not in ('', '-') else '',
+        }
+        # روز تا سررسید از تاریخ معامله
+        try:
+            d1 = jm(r[10]); d2 = jm(r[18])
+            if d1 and d2: b['days'] = (d2 - d1).days
+        except Exception:
+            pass
+        if len(r) > 21:
+            b['min'] = num(r[20]); b['max'] = num(r[21])
+        if r[10] and r[10] > as_of: as_of = r[10]
+        if b['last'] is None and b['close'] is None: continue
+        items.append(b)
+    items.sort(key=lambda x: (-(x.get('ytm') or -999), -(x.get('val') or 0)))
+    return {'as_of': as_of, 'built': time.strftime('%Y-%m-%d %H:%M'), 'items': items}
+
 # ---------------------------------------------------------------- ساخت کلی
 def main():
     t0 = time.time()
@@ -587,6 +757,13 @@ def main():
         except Exception as e:
             print('  !', name, sym, e, file=sys.stderr)
 
+    print('۵.۵) صندوق‌ها (bourseeye) و اوراق (شاخص‌بان)...')
+    funds = None; bonds = None
+    try: funds = fetch_funds(); print(f"   ✓ صندوق‌ها: {len(funds['items'])} صندوق")
+    except Exception as e: print('  ! صندوق‌ها', e, file=sys.stderr)
+    try: bonds = fetch_bonds(); print(f"   ✓ اوراق: {len(bonds['items'])} ورقه")
+    except Exception as e: print('  ! اوراق', e, file=sys.stderr)
+
     # ---------------------------------------------------------------- بسته‌بندی خروجی
     print('۶) ساخت data.js...')
     assets = {}
@@ -619,8 +796,10 @@ def main():
         xs = [p[0] for p in (a.get('d') or [])] or [p[0] for p in (a.get('m') or [])]
         return max(xs) if xs else ''
     as_of = max((last_date(a) for k, a in assets.items() if k.startswith(('sym_', 'grp_', 'idx_'))), default='')
-    data = {'meta': {'built': time.strftime('%Y-%m-%d %H:%M'), 'as_of': as_of, 'source': 'bourseeye.com، tgju.org، Yahoo Finance'},
+    data = {'meta': {'built': time.strftime('%Y-%m-%d %H:%M'), 'as_of': as_of, 'source': 'bourseeye.com، tgju.org، shakhesban.com، Yahoo Finance'},
             'groups': out_groups, 'assets': assets}
+    if funds: data['funds'] = funds
+    if bonds: data['bonds'] = bonds
     js = 'window.MC_DATA = ' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n'
     open(OUT, 'w', encoding='utf-8').write(js)
     print(f'   ✓ {OUT} — {len(js)/1e6:.2f} MB — {len(assets)} دارایی — آخرین داده: {as_of} — {time.time()-t0:.0f} ثانیه')

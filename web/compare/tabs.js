@@ -1,5 +1,5 @@
 /* tabs.js — تب‌های «رصد بازار»: تحلیل الگوریتمی، پیوند جهانی به ایران، داده‌های کنار هم،
-   صنایع، شاخص‌ها، طلا/سکه/ارز، بازار جهانی و برترین‌ها.  از MC.core و MC_ANALYSIS استفاده می‌کند. */
+   صنایع، شاخص‌ها، طلا/سکه/ارز، بازار جهانی، صندوق‌ها، اوراق و برترین‌ها.  از MC.core و MC_ANALYSIS استفاده می‌کند. */
 (function () {
   'use strict';
   const C = window.MC && window.MC.core;
@@ -17,12 +17,13 @@
   const snum = (v, d) => (v == null || !isFinite(v)) ? '—' : (v < 0 ? '−' : '') + C.fmtNum(Math.abs(v), d == null ? 2 : d);
   const cls = v => (v > 0 ? 'up' : v < 0 ? 'dn' : '');
   const groupOf = gid => (D().groups || []).find(g => g.id === gid);
-  const PANES = ['compare', 'analysis', 'link', 'data', 'sectors', 'indices', 'macro', 'global', 'top'];
+  const PANES = ['compare', 'analysis', 'link', 'data', 'sectors', 'indices', 'macro', 'global', 'funds', 'bonds', 'top'];
 
   const T = {
     tab: 'compare', range: '1y', unit: 'rial',
     sector: 'grp_1451', driver: 'copper',
     gpeers: { glo_sp500: true, glo_gold_oz: true, glo_copper: true, glo_brent: true, glo_corn: true, glo_dxy: true },
+    fundCat: 'all', fundSort: 'assets', bondCat: 'all', bondSort: 'ytm',
   };
   let charts = [];
   let ar = null, arFor = '';
@@ -513,6 +514,132 @@
     }, 0);
   }
 
+  // ================================================================ تب صندوق‌ها
+  const FD = () => (D().funds && D().funds.items) || [];
+  const BD = () => (D().bonds && D().bonds.items) || [];
+
+  function renderFunds() {
+    const body = $('fundsBody');
+    const all = FD();
+    if (!all.length) { body.innerHTML = card('صندوق‌ها', '🏦', '<p class="note">داده‌ی صندوق‌ها در این نسخه نیست؛ دکمه‌ی «به‌روزرسانی» را در بالای صفحه بزن.</p>'); return; }
+    const cats = [['all', 'همه'], ['gold', 'طلا'], ['silver', 'نقره'], ['fixed-income', 'درآمد ثابت'], ['equity', 'سهامی'], ['leveraged', 'اهرمی'], ['mixed', 'مختلط'], ['sector', 'بخشی'], ['index', 'شاخصی']].filter(c => c[0] === 'all' || all.some(f => f.cat === c[0]));
+    const sorts = [['assets', 'دارایی (همت)'], ['r1y', 'بازده ۱ سال'], ['r1m', 'بازده ۱ ماه'], ['bubble', 'حباب'], ['y30', 'سود ۳۰ روز'], ['inflow', 'ورود پول ۳۰ روز'], ['nav', 'NAV ابطال']];
+    if (!cats.some(c => c[0] === T.fundCat)) T.fundCat = 'all';
+    if (!sorts.some(s => s[0] === T.fundSort)) T.fundSort = 'assets';
+    const val = f => T.fundSort === 'assets' ? (f.assets || 0) : T.fundSort === 'inflow' ? (f.inflow || 0) : (f[T.fundSort] == null ? -1e12 : f[T.fundSort]);
+    const list = all.filter(f => T.fundCat === 'all' || f.cat === T.fundCat).sort((a, b) => val(b) - val(a));
+    const totalAssets = all.reduce((s, f) => s + (f.assets || 0), 0);
+    const biggest = all.slice().sort((a, b) => (b.assets || 0) - (a.assets || 0))[0];
+    const best1y = all.filter(f => f.r1y != null).sort((a, b) => b.r1y - a.r1y)[0];
+    const worst1y = all.filter(f => f.r1y != null).sort((a, b) => a.r1y - b.r1y)[0];
+    const withBub = all.filter(f => f.bubble != null && f.cat !== 'fixed-income');
+    const med = a => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+    const goldB = withBub.filter(f => f.cat === 'gold' || f.cat === 'silver');
+    const items = [];
+    items.push(ins('info', '🏦', `${C.fa(all.length)} صندوق با مجموع دارایی حدود <b>${esc(C.fmtNum(totalAssets, 0))} همت</b> (هر همت = هزار میلیارد تومان). بزرگ‌ترین صندوق: <b>${esc(biggest.name)}</b> با ${esc(C.fmtNum(biggest.assets || 0, 1))} همت.`));
+    if (best1y) items.push(ins('good', '🏆', `بیشترین بازده یک سال: <b>${esc(best1y.name)}</b> <b class="up">${pct(best1y.r1y / 100, 1)}</b> · کمترین: <b>${esc(worst1y.name)}</b> <b class="dn">${pct(worst1y.r1y / 100, 1)}</b>.`));
+    if (goldB.length) items.push(ins('warn', '🪙', `میانه‌ی حباب صندوق‌های طلا و نقره: <b class="${cls(med(goldB.map(f => f.bubble)) / 100)}">${snum(med(goldB.map(f => f.bubble)), 2)}٪</b> نسبت به NAV ابطال. حباب مثبت یعنی صندوق گران‌تر از ارزش دارایی‌هایش معامله می‌شود؛ منفی یعنی زیر ارزش می‌خری.`));
+    items.push(ins('info', '📌', `حباب = قیمت تابلو ÷ NAV ابطال − ۱. NAV را مدیر صندوق اعلام می‌کند و تاریخ آن در کنار عدد می‌آید. برای صندوق درآمد ثابت حباب باید نزدیک صفر باشد؛ منفی محسوس یعنی خرید زیر NAV.`));
+
+    const chipHTML = cats.map(c => `<button type="button" data-tfcat="${esc(c[0])}" class="${T.fundCat === c[0] ? 'on' : 'off'}">${esc(c[1])}</button>`).join('');
+    const sortHTML = sorts.map(s => `<button type="button" data-tfsort="${esc(s[0])}" class="${T.fundSort === s[0] ? 'on' : 'off'}">${esc(s[1])}</button>`).join('');
+    const rowHtml = list.slice(0, 250).map(f => {
+      const sub = [f.type, f.target, f.mgr, f.trade].filter(Boolean).join(' · ');
+      const yieldTxt = f.cat === 'fixed-income' ? (f.y30 == null ? '—' : C.fmtNum(f.y30, 1) + '٪') : '—';
+      return `<tr>
+        <td><span class="nm">${esc(f.name)}<small>${esc(sub)}</small></span></td>
+        <td class="num">${f.assets == null ? '—' : esc(C.fmtNum(f.assets, 1)) + ' همت'}</td>
+        <td class="num">${f.nav == null ? '—' : esc(C.fmtNum(f.nav, 0))}</td>
+        <td class="num">${f.price == null ? '—' : esc(C.fmtNum(f.price, 0))}</td>
+        <td class="num ${cls(f.bubble)}">${f.bubble == null ? '—' : snum(f.bubble, 2) + '٪'}</td>
+        <td class="num ${cls(f.r1m)}">${f.r1m == null ? '—' : pct(f.r1m / 100, 1)}</td>
+        <td class="num ${cls(f.r3m)}">${f.r3m == null ? '—' : pct(f.r3m / 100, 1)}</td>
+        <td class="num ${cls(f.r6m)}">${f.r6m == null ? '—' : pct(f.r6m / 100, 1)}</td>
+        <td class="num ${cls(f.r1y)}"><b>${f.r1y == null ? '—' : pct(f.r1y / 100, 1)}</b></td>
+        <td class="num ${cls(f.rytd)}">${f.rytd == null ? '—' : pct(f.rytd / 100, 1)}</td>
+        <td class="num">${yieldTxt}</td>
+        <td class="num ${cls(f.inflow)}">${f.inflow == null ? '—' : snum(f.inflow, 1) + ' همت'}</td></tr>`;
+    }).join('');
+
+    const top1y = list.filter(f => f.r1y != null).slice().sort((a, b) => b.r1y - a.r1y).slice(0, 12);
+    const max1y = Math.max(...top1y.map(f => Math.abs(f.r1y / 100))) || 1;
+    const barHtml = top1y.map((f, i) => barRow(f.name, f.r1y / 100, max1y, { rank: i + 1, sub: f.type })).join('');
+    const bubbleRows = withBub.filter(f => T.fundCat === 'all' || f.cat === T.fundCat).slice().sort((a, b) => b.bubble - a.bubble);
+    const bRows = bubbleRows.slice(0, 8).concat(bubbleRows.slice(-6)).map(f => `<tr>
+      <td><span class="nm">${esc(f.name)}<small>${esc(f.type)}</small></span></td>
+      <td class="num">${f.price == null ? '—' : esc(C.fmtNum(f.price, 0))}</td>
+      <td class="num">${f.nav == null ? '—' : esc(C.fmtNum(f.nav, 0))}</td>
+      <td class="num ${cls(f.bubble)}"><b>${f.bubble == null ? '—' : snum(f.bubble, 2) + '٪'}</b></td>
+      <td class="num ${cls(f.r1y)}">${f.r1y == null ? '—' : pct(f.r1y / 100, 1)}</td></tr>`).join('');
+
+    body.innerHTML = `<div class="insights">${items.join('')}</div>` +
+      card('فهرست صندوق‌ها', '🏦',
+        `<div class="sub-h">دسته</div><div class="chips peers">${chipHTML}</div>
+        <div class="sub-h">مرتب‌سازی</div><div class="chips peers">${sortHTML}</div>
+        <div class="tbl-wrap"><table class="tbl"><thead><tr><th>صندوق</th><th class="num">دارایی</th><th class="num">NAV ابطال</th><th class="num">قیمت</th><th class="num">حباب</th><th class="num">۱ ماه</th><th class="num">۳ ماه</th><th class="num">۶ ماه</th><th class="num">۱ سال</th><th class="num">از ابتدای سال</th><th class="num">سود ۳۰ روز</th><th class="num">ورود پول ۳۰ روز</th></tr></thead><tbody>${rowHtml || '<tr><td colspan="12" class="mut">صندوقی در این دسته نیست.</td></tr>'}</tbody></table></div>
+        <p class="note">${C.fa(list.length)} صندوق در این دسته/فیلتر. «دارایی» به همت است؛ «ورود پول ۳۰ روز» خالص ورود پول در ۳۰ روز گذشته است (منفی = خروج پول). «سود ۳۰ روز» فقط برای صندوق‌های درآمد ثابت است و سالانه‌شده است. قیمت‌ها به تومان برای هر واحد است.</p>`) +
+      card('۱۲ صندوق با بیشترین بازده یک سال', '📈', `<div class="bars">${barHtml || '<p class="note">داده‌ای نیست.</p>'}</div>`) +
+      card('حباب صندوق‌ها: گران‌ترین و ارزان‌ترین‌ها نسبت به NAV', '🫧',
+        `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>صندوق</th><th class="num">قیمت</th><th class="num">NAV ابطال</th><th class="num">حباب</th><th class="num">۱ سال</th></tr></thead><tbody>${bRows || '<tr><td colspan="5" class="mut">حباب برای این دسته اعلام نشده است.</td></tr>'}</tbody></table></div>
+        <p class="note">حباب مثبت یعنی قیمت بازار از ارزش دارایی‌ها بیشتر است. در صندوق طلا/نقره حباب بالا یعنی گران‌خرید؛ در صندوق اهرمی معمولاً نشانه‌ی هیجان است و در افت بازار سریع‌تر می‌ریزد. داده از صفحه‌ی عمومی چشم بورس (bourseeye.com) گرفته شده و در زمان ساخت فایل ذخیره شده است.</p>`);
+  }
+
+  // ================================================================ تب اوراق (اخزا، گام، صکوک)
+  function renderBonds() {
+    const body = $('bondsBody');
+    const all = BD();
+    if (!all.length) { body.innerHTML = card('اوراق بدهی', '📜', '<p class="note">داده‌ی اوراق در این نسخه نیست؛ دکمه‌ی «به‌روزرسانی» را در بالای صفحه بزن.</p>'); return; }
+    const cats = [['all', 'همه'], ['اخزا', 'اسناد خزانه (اخزا)'], ['گام', 'اوراق گام'], ['صکوک', 'صکوک و اوراق بدهی']];
+    const sorts = [['ytm', 'بازده تا سررسید (YTM)'], ['days', 'نزدیک‌ترین سررسید'], ['val', 'ارزش معامله'], ['chg', 'بیشترین تغییر٪'], ['trades', 'تعداد معاملات']];
+    if (!cats.some(c => c[0] === T.bondCat)) T.bondCat = 'all';
+    if (!sorts.some(s => s[0] === T.bondSort)) T.bondSort = 'ytm';
+    const val = b => T.bondSort === 'days' ? -(b.days == null || b.days < 0 ? 1e9 : b.days) : (b[T.bondSort] == null ? -1e12 : b[T.bondSort]);
+    const list = all.filter(b => T.bondCat === 'all' || b.cat === T.bondCat).sort((a, b) => val(b) - val(a));
+    const med = a => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+    const byCat = c => all.filter(b => b.cat === c);
+    const idx = byCat('اخزا'), gam = byCat('گام'), suk = byCat('صکوک');
+    const idxYtm = idx.map(b => b.ytm).filter(v => v != null);
+    const allYtm = all.filter(b => b.ytm != null && b.ytm > 0 && b.ytm < 120);
+    const best = allYtm.slice().sort((a, b) => b.ytm - a.ytm)[0];
+    const near = all.filter(b => b.days != null && b.days >= 0).sort((a, b) => a.days - b.days)[0];
+    const totalVal = all.reduce((s, b) => s + (b.val || 0), 0);
+    const items = [];
+    items.push(ins('info', '📜', `${C.fa(all.length)} ورقه‌ی بدهی: <b>${C.fa(idx.length)}</b> اسناد خزانه (اخزا)، <b>${C.fa(gam.length)}</b> اوراق گام و <b>${C.fa(suk.length)}</b> صکوک/اوراق بدهی. تاریخ داده: <b>${esc(C.fa((D().bonds && D().bonds.as_of) || '—'))}</b>.`));
+    if (idxYtm.length) items.push(ins('good', '🏛️', `بازده تا سررسید (YTM) اخزا: میانه <b>${snum(med(idxYtm), 2)}٪</b> · کمترین <b>${snum(Math.min(...idxYtm), 2)}٪</b> · بیشترین <b>${snum(Math.max(...idxYtm), 2)}٪</b>. این عدد تقریباً بازده بدون ریسک بازار است؛ اگر بازده سود سهام از آن بیشتر باشد، سهام جذاب‌تر است.`));
+    if (best) items.push(ins('warn', '📊', `بالاترین YTM در کل بازار اوراق: <b>${esc(best.name)}</b> (${esc(best.sym)}) با <b>${snum(best.ytm, 2)}٪</b> تا سررسید ${esc(C.fa(best.mat || '—'))}. YTM خیلی بالا معمولاً یا سررسید کوتاه دارد یا معامله‌ی کم‌حجم و ریسک نقدشوندگی.`));
+    if (near) items.push(ins('info', '⏳', `نزدیک‌ترین سررسید: <b>${esc(near.name)}</b> (${esc(near.sym)}) در ${C.fa(near.days)} روز (${esc(C.fa(near.mat || '—'))}) با YTM ${near.ytm == null ? '—' : snum(near.ytm, 2) + '٪'}.`));
+    items.push(ins('info', '💵', `ارزش کل معاملات ثبت‌شده در این جدول حدود <b>${esc(C.fmtNum(totalVal, 0))} میلیارد</b> است. جدول فقط اوراقی را دارد که در صفحه‌ی عمومی شاخص‌بان فهرست شده‌اند.`));
+
+    const chipHTML = cats.map(c => `<button type="button" data-tbcat="${esc(c[0])}" class="${T.bondCat === c[0] ? 'on' : 'off'}">${esc(c[1])}</button>`).join('');
+    const sortHTML = sorts.map(s => `<button type="button" data-tbsort="${esc(s[0])}" class="${T.bondSort === s[0] ? 'on' : 'off'}">${esc(s[1])}</button>`).join('');
+    const rowHtml = list.map(b => `<tr>
+      <td><span class="nm">${esc(b.sym)}<small>${esc(b.name)}</small></span></td>
+      <td><span class="tag ${b.cat === 'اخزا' ? 'gold' : b.cat === 'گام' ? 'cyan' : 'pink'}">${esc(b.cat)}</span></td>
+      <td>${esc(b.market || '—')}</td>
+      <td class="num">${b.last == null ? '—' : esc(C.fmtNum(b.last, 0))}</td>
+      <td class="num ${cls(b.chg)}">${b.chg == null ? '—' : snum(b.chg, 2) + '٪'}</td>
+      <td class="num">${b.close == null ? '—' : esc(C.fmtNum(b.close, 0))}</td>
+      <td class="num"><b>${b.ytm == null ? '—' : snum(b.ytm, 2) + '٪'}</b></td>
+      <td class="num">${esc(C.fa(b.mat || '—'))}</td>
+      <td class="num">${b.days == null ? '—' : C.fa(b.days)}</td>
+      <td class="num">${b.trades == null ? '—' : esc(C.fmtNum(b.trades, 0))}</td>
+      <td class="num">${b.vol == null ? '—' : esc(C.fmtNum(b.vol, 0))}</td>
+      <td class="num">${b.val == null ? '—' : esc(C.fmtNum(b.val, 1))}</td></tr>`).join('');
+
+    const topY = list.filter(b => b.ytm != null && b.ytm > 0 && b.ytm < 120).slice().sort((a, b) => b.ytm - a.ytm).slice(0, 12);
+    const maxY = Math.max(...topY.map(b => Math.abs(b.ytm / 100))) || 1;
+    const barHtml = topY.map((b, i) => barRow(b.sym, b.ytm / 100, maxY, { rank: i + 1, sub: b.cat + ' · ' + C.fa(b.mat || '—') })).join('');
+
+    body.innerHTML = `<div class="insights">${items.join('')}</div>` +
+      card('فهرست اوراق بدهی', '📜',
+        `<div class="sub-h">نوع</div><div class="chips peers">${chipHTML}</div>
+        <div class="sub-h">مرتب‌سازی</div><div class="chips peers">${sortHTML}</div>
+        <div class="tbl-wrap"><table class="tbl"><thead><tr><th>نماد و نام</th><th>نوع</th><th>بازار</th><th class="num">آخرین قیمت</th><th class="num">تغییر٪</th><th class="num">پایانی</th><th class="num">YTM</th><th class="num">سررسید</th><th class="num">روز تا سررسید</th><th class="num">معاملات</th><th class="num">حجم</th><th class="num">ارزش (میلیارد)</th></tr></thead><tbody>${rowHtml || '<tr><td colspan="12" class="mut">ورقه‌ای در این نوع نیست.</td></tr>'}</tbody></table></div>
+        <p class="note">${C.fa(list.length)} ورقه در این فیلتر. قیمت‌ها و YTM از صفحه‌ی عمومی شاخص‌بان (shakhesban.com) گرفته شده‌اند. YTM یعنی بازده سالانه‌ای که اگر ورقه را تا سررسید نگه داری می‌گیری (تقریبی)؛ اوراق با YTM بالا ممکن است معامله‌ی کم‌حجم داشته باشند و فروش آن‌ها سخت باشد.</p>`) +
+      card('بالاترین بازده تا سررسید (YTM)', '📈', `<div class="bars">${barHtml || '<p class="note">داده‌ای نیست.</p>'}</div>
+        <p class="note">YTM های بالای ۱۲۰٪ کنار گذاشته شده‌اند تا مقیاس نمودار خوانا بماند؛ عدد آن‌ها در جدول بالا هست. برای مقایسه با سهام، YTM اخزا را با بازده سود (E/P) سهام بسنج.</p>`);
+  }
+
   // ================================================================ تب برترین‌ها
   function renderTop() {
     const body = $('topBody');
@@ -581,6 +708,8 @@
     if (T.tab === 'indices') return renderIndices();
     if (T.tab === 'macro') return renderMacro();
     if (T.tab === 'global') return renderGlobal();
+    if (T.tab === 'funds') return renderFunds();
+    if (T.tab === 'bonds') return renderBonds();
     if (T.tab === 'top') return renderTop();
   }
   function setTab(id) {
@@ -603,6 +732,10 @@
     const sd = t.closest('[data-tsector]'); if (sd) { T.sector = sd.dataset.tsector; renderPane(); return; }
     const dv = t.closest('[data-tdriver]'); if (dv) { T.driver = dv.dataset.tdriver; renderPane(); return; }
     const gp = t.closest('[data-tgpeer]'); if (gp) { T.gpeers[gp.dataset.tgpeer] = !T.gpeers[gp.dataset.tgpeer]; renderPane(); return; }
+    const fc = t.closest('[data-tfcat]'); if (fc) { T.fundCat = fc.dataset.tfcat; renderPane(); return; }
+    const fs = t.closest('[data-tfsort]'); if (fs) { T.fundSort = fs.dataset.tfsort; renderPane(); return; }
+    const bc = t.closest('[data-tbcat]'); if (bc) { T.bondCat = bc.dataset.tbcat; renderPane(); return; }
+    const bs = t.closest('[data-tbsort]'); if (bs) { T.bondSort = bs.dataset.tbsort; renderPane(); return; }
     const go = t.closest('[data-tgo]'); if (go) { openInCompare(go.dataset.tgo); return; }
   });
   window.addEventListener('resize', () => { clearTimeout(window.__mcTabsRt); window.__mcTabsRt = setTimeout(() => { for (const ch of charts) { try { ch.redraw(); } catch (e) { } } }, 180); });

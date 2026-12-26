@@ -45,7 +45,7 @@ const badTokens = ['NaN', 'undefined', 'Infinity', '[object'];
 
 (async () => {
   ok(!!TB && !!A, 'MC_TABS و MC_ANALYSIS ساخته شدند');
-  const bodyIds = ['analysisBody', 'linkBody', 'dataBody', 'sectorsBody', 'indicesBody', 'macroBody', 'globalBody', 'topBody'];
+  const bodyIds = ['analysisBody', 'linkBody', 'dataBody', 'sectorsBody', 'indicesBody', 'macroBody', 'globalBody', 'fundsBody', 'bondsBody', 'topBody'];
 
   // ---------- داده و پیوند جهانی
   const gloKeys = Object.keys(ctx.MC_DATA.assets).filter(k => k.startsWith('glo_'));
@@ -57,6 +57,19 @@ const badTokens = ['NaN', 'undefined', 'Infinity', '[object'];
   ok(cu && cu.groups.some(g => g.key === 'grp_1451'), 'مس به صنعت فلزات اساسی وصل است');
   ok(corn && corn.groups.some(g => g.key === 'grp_1433' && g.dir === -1), 'ذرت به صنایع غذایی با رابطه‌ی معکوس وصل است');
   ok(drv.every(d => d.state && d.story && d.groups.length && isFinite(d.r6)), 'همه‌ی محرک‌ها وضعیت، توضیح و عدد سالم دارند');
+
+  // ---------- صندوق‌ها و اوراق
+  const funds = (ctx.MC_DATA.funds && ctx.MC_DATA.funds.items) || [], bonds = (ctx.MC_DATA.bonds && ctx.MC_DATA.bonds.items) || [];
+  ok(funds.length >= 300, `صندوق‌ها اضافه شدند (${funds.length} صندوق)`);
+  ok(funds.some(f => f.cat === 'gold' && f.bubble != null && f.nav != null), 'صندوق طلا با NAV و حباب هست');
+  ok(funds.some(f => f.cat === 'fixed-income' && f.y30 != null), 'صندوق درآمد ثابت با سود سالانه‌شده هست');
+  ok(funds.every(f => f.name && f.type), 'همه‌ی صندوق‌ها نام و نوع دارند');
+  ok(bonds.length >= 90, `اوراق اضافه شدند (${bonds.length} ورقه)`);
+  ok(['اخزا', 'گام', 'صکوک'].every(c => bonds.some(b => b.cat === c)), 'هر سه نوع اخزا، گام و صکوک موجودند');
+  ok(bonds.every(b => b.sym && b.name && (b.ytm == null || isFinite(b.ytm))), 'اوراق نماد، نام و YTM سالم دارند');
+  ok(bonds.some(b => b.mat && b.days != null), 'سررسید و روز تا سررسید محاسبه شد');
+  out.push('  صندوق‌ها: ' + funds.slice(0, 3).map(f => `${f.name} (${f.type}, ${f.assets == null ? '—' : f.assets + ' همت'})`).join(' | '));
+  out.push('  اوراق برتر: ' + bonds.slice(0, 3).map(b => `${b.sym} ${b.ytm == null ? '—' : b.ytm + '٪'}`).join(' | '));
 
   // ---------- تحلیل الگوریتمی
   const t0 = Date.now();
@@ -75,7 +88,7 @@ const badTokens = ['NaN', 'undefined', 'Infinity', '[object'];
   out.push('  بک‌تست: سبد ۵٪ برتر ' + r.equity[r.equity.length - 1].strat.toFixed(2) + ' برابر و شاخص کل ' + r.equity[r.equity.length - 1].idx.toFixed(2) + ' برابر در ۱۲ ماه');
 
   // ---------- رندر همه‌ی تب‌ها در بازه‌ها و واحدهای مختلف
-  const tabs = ['analysis', 'link', 'data', 'sectors', 'indices', 'macro', 'global', 'top'];
+  const tabs = ['analysis', 'link', 'data', 'sectors', 'indices', 'macro', 'global', 'funds', 'bonds', 'top'];
   const cases = [['1y', 'rial'], ['3m', 'usd'], ['5y', 'rial'], ['1m', 'usd']];
   for (const tab of tabs) {
     for (const [range, unit] of cases) {
