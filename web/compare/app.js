@@ -1,14 +1,15 @@
 /* app.js — رابط کاربری «رصد بازار»: انتخاب دارایی، بازه، نمودارها، رتبه‌بندی‌ها و گزارش خودکار */
 (function () {
   'use strict';
-  const C = window.MC && window.MC.core, D = window.MC_DATA;
+  const C = window.MC && window.MC.core;
+  let D = window.MC_DATA;
   if (!C || !D) { document.body.insertAdjacentHTML('afterbegin', '<p style="padding:20px;color:#fb7185">داده‌ها بارگذاری نشد (data.js پیدا نشد).</p>'); return; }
   C.init(D);
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const COLORS = ['#ffd166', '#22d3ee', '#f472b6', '#a3e635', '#fb923c', '#a78bfa', '#34d399', '#60a5fa', '#f87171', '#c084fc', '#2dd4bf', '#fde047'];
-  const A = D.assets;
+  let A = D.assets;
   const SHORT = { idx_1450: 'شاخص کل', idx_1488: 'هم‌وزن', idx_1464: 'فرابورس', mac_usd: 'دلار', mac_gold18: 'طلا ۱۸', mac_coin: 'سکه', glo_gold_oz: 'انس طلا', glo_sp500: 'S&P 500', glo_btc: 'بیت‌کوین', glo_brent: 'نفت برنت', glo_nasdaq: 'نزدک', mac_mesghal: 'مثقال', mac_eur: 'یورو', glo_copper: 'مس' };
   const nameOf = k => { const a = A[k]; if (!a) return k; return SHORT[k] || (a.t === 'sym' ? a.sym : a.name); };
   const fullNameOf = k => { const a = A[k]; if (!a) return k; return a.t === 'sym' ? `${a.sym} — ${a.name}` : a.name; };
@@ -76,7 +77,20 @@
     renderMarketsCard();
     renderGlobalCard();
     renderYearsCard();
-    window.MC_APP = { state, selectAsset, renderAll };
+    window.MC_APP = { state, selectAsset, renderAll, applyData };
+  }
+
+  // جایگزینی داده‌ی برنامه با نسخه‌ی تازه (دکمه‌ی به‌روزرسانی)
+  function applyData(newD) {
+    if (!newD || !newD.assets) return;
+    D = newD; A = D.assets; window.MC_DATA = D;
+    if (!A[state.sel]) state.sel = A['sym_فولاد'] ? 'sym_فولاد' : Object.keys(A)[0];
+    C.init(D);
+    state.peers = defaultPeers(state.sel);
+    state.gPeers = defaultGlobalPeers();
+    state.showAllGroup = false; state.showAllInd = false;
+    state.colorMap = {};
+    renderAll();
   }
 
   function renderShell() {

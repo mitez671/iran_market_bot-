@@ -1,0 +1,34 @@
+name: به‌روزرسانی داده‌ی مقایسه‌ی بازارها
+
+# هر روز داده‌ها را از منابع می‌گیرد و اگر عوض شده باشند data.js را کامیت می‌کند.
+# دکمه‌ی «به‌روزرسانی» در برنامه همین فایل را از گیت‌هاب می‌خواند.
+on:
+  schedule:
+    - cron: '30 19 * * *'   # حدود ساعت ۲۳ تهران
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: ساخت data.js از منابع
+        run: cd web/compare && python3 -u build_data.py
+      - name: کامیت اگر داده عوض شد
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/compare/data.js
+          if git diff --cached --quiet; then
+            echo "داده‌ی جدیدی نبود"
+          else
+            git commit -m "به‌روزرسانی خودکار داده‌های مقایسه"
+            git push
+          fi

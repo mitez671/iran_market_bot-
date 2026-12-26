@@ -8,3 +8,7 @@ __pycache__/
 node_modules/
 .env
 *.log
+
+# کلید امضای APK و خروجی ساخت
+android/keystore.jks
+android/build/

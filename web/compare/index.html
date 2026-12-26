@@ -17,8 +17,12 @@
       <h1>رصد بازار</h1>
       <p>مقایسه‌ی تاریخچه‌ی نمادها، صنایع، طلا، دلار و بازارهای جهانی</p>
     </div>
-    <span class="asof" id="asOf" title="تاریخ آخرین داده‌ی این نسخه"></span>
+    <div class="top-tools">
+      <span class="asof" id="asOf" title="تاریخ آخرین داده‌ی این نسخه"></span>
+      <button id="updateBtn" class="upd-btn" type="button" title="دریافت تازه‌ترین داده از اینترنت">🔄 به‌روزرسانی</button>
+    </div>
   </div>
+  <p id="updStatus" class="upd-status hidden" aria-live="polite"></p>
   <div class="picker">
     <button id="pickBtn" class="pick-btn" type="button" aria-haspopup="dialog">
       <span class="pick-txt" id="pickTxt">…</span><span class="pick-caret">▾</span>
@@ -105,5 +109,6 @@
 <script src="core.js"></script>
 <script src="data.js"></script>
 <script src="app.js"></script>
+<script src="live.js"></script>
 </body>
 </html>
