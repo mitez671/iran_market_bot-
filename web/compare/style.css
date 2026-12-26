@@ -1,0 +1,304 @@
+/* رصد بازار — ظاهر رنگی و تیره برای موبایل و دسکتاپ، بدون فونت یا کتابخانه‌ی بیرونی */
+:root {
+  --bg: #070b18;
+  --card: rgba(255, 255, 255, 0.045);
+  --card2: rgba(255, 255, 255, 0.075);
+  --line: rgba(255, 255, 255, 0.09);
+  --txt: #e9eefb;
+  --mut: #93a0c0;
+  --up: #34d399;
+  --dn: #fb7185;
+  --gold: #ffd166;
+  --cyan: #22d3ee;
+  --violet: #a78bfa;
+  --pink: #f472b6;
+  --orange: #fb923c;
+  --lime: #a3e635;
+  --r: 20px;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--bg); color: var(--txt); overflow-x: hidden;
+  font-family: system-ui, -apple-system, "Segoe UI", Tahoma, "Noto Sans Arabic", "Droid Arabic Naskh", sans-serif;
+  font-size: 14px; line-height: 1.7; min-height: 100vh;
+}
+.bgfx {
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(900px 500px at 85% -5%, rgba(124, 92, 255, .28), transparent 60%),
+    radial-gradient(800px 500px at 5% 8%, rgba(34, 211, 238, .20), transparent 60%),
+    radial-gradient(900px 600px at 50% 110%, rgba(244, 114, 182, .14), transparent 60%),
+    linear-gradient(180deg, #080d1e 0%, #070b18 40%, #0a0f22 100%);
+}
+h1, h2, h3 { margin: 0; line-height: 1.35; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.chips button {
+  background: rgba(255, 255, 255, .06); border: 1px solid var(--line); color: var(--txt);
+  padding: 5px 11px; border-radius: 999px; font-size: 12.5px; display: inline-flex; align-items: center; gap: 6px;
+  transition: .15s;
+}
+.chips button:active { transform: scale(.96); }
+.chips button.on { background: rgba(255, 255, 255, .13); border-color: rgba(255, 255, 255, .28); font-weight: 600; }
+.chips button i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.chips button.off { opacity: .62; }
+
+/* ---------------------------------------------------------------- سربرگ */
+.topbar { max-width: 1120px; margin: 0 auto; padding: 16px 14px 6px; }
+.brand { display: flex; align-items: center; gap: 11px; }
+.logo {
+  width: 46px; height: 46px; flex: 0 0 46px; border-radius: 15px; font-size: 24px; display: grid; place-items: center;
+  background: linear-gradient(135deg, #7c5cff, #22d3ee 60%, #34d399);
+  box-shadow: 0 8px 24px rgba(124, 92, 255, .35);
+}
+.brand-txt { flex: 1; min-width: 0; }
+.brand h1 {
+  font-size: 21px; font-weight: 800; letter-spacing: -.2px;
+  background: linear-gradient(90deg, #fff 10%, #c7d2fe 45%, #67e8f9 80%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.brand p { margin: 1px 0 0; color: var(--mut); font-size: 11.5px; }
+.asof {
+  font-size: 10.5px; color: #0b1020; background: linear-gradient(135deg, #ffd166, #fb923c);
+  padding: 3px 9px; border-radius: 999px; font-weight: 700; white-space: nowrap; align-self: flex-start;
+}
+.picker { margin-top: 13px; display: flex; flex-direction: column; gap: 8px; }
+.pick-btn {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: right;
+  background: linear-gradient(135deg, rgba(124, 92, 255, .22), rgba(34, 211, 238, .12));
+  border: 1px solid rgba(148, 163, 255, .35); border-radius: 15px; padding: 10px 14px;
+  font-size: 15px; font-weight: 700; color: #fff; box-shadow: 0 6px 20px rgba(0, 0, 0, .25);
+}
+.pick-btn .pick-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick-btn .pick-caret { color: var(--cyan); font-size: 13px; }
+.quick button { font-size: 12px; padding: 4px 10px; }
+
+/* ---------------------------------------------------------------- بازه‌ها (چسبان) */
+.ranges {
+  position: sticky; top: 0; z-index: 30; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
+  padding: 9px 14px; margin-top: 10px; background: rgba(7, 11, 24, .82);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-block: 1px solid rgba(255, 255, 255, .07);
+}
+.ranges::-webkit-scrollbar { display: none; }
+.ranges button {
+  flex: 0 0 auto; border: 1px solid var(--line); background: rgba(255, 255, 255, .05);
+  padding: 6px 13px; border-radius: 999px; font-size: 12.5px; color: var(--txt); white-space: nowrap;
+}
+.ranges button.on {
+  background: linear-gradient(135deg, #7c5cff, #22d3ee); border-color: transparent; color: #fff; font-weight: 800;
+  box-shadow: 0 4px 16px rgba(34, 211, 238, .3);
+}
+
+/* ---------------------------------------------------------------- کارت‌ها */
+main { max-width: 1120px; margin: 0 auto; padding: 12px 12px 34px; display: flex; flex-direction: column; gap: 13px; }
+.card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .03));
+  border: 1px solid var(--line); border-radius: var(--r); padding: 14px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .22);
+}
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.card h2 { font-size: 15.5px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+.card h2 .ico { font-size: 17px; }
+.note { color: var(--mut); font-size: 11.5px; margin: 9px 2px 0; }
+.mut { color: var(--mut); }
+.hidden { display: none !important; }
+.tag {
+  display: inline-block; font-size: 10.5px; padding: 2px 8px; border-radius: 999px; font-weight: 700;
+  background: rgba(255, 255, 255, .1); border: 1px solid var(--line); color: #dbe4ff;
+}
+.tag.purple { background: rgba(124, 92, 255, .2); border-color: rgba(124, 92, 255, .45); color: #d9d2ff; }
+.tag.cyan { background: rgba(34, 211, 238, .16); border-color: rgba(34, 211, 238, .4); color: #bdf3fb; }
+.tag.gold { background: rgba(255, 209, 102, .16); border-color: rgba(255, 209, 102, .4); color: #ffe9ad; }
+.tag.pink { background: rgba(244, 114, 182, .16); border-color: rgba(244, 114, 182, .4); color: #ffd3e8; }
+.tag.green { background: rgba(52, 211, 153, .16); border-color: rgba(52, 211, 153, .4); color: #bbf7e0; }
+
+/* ---------------------------------------------------------------- هیرو */
+.hero { position: relative; overflow: hidden; }
+.hero::before {
+  content: ""; position: absolute; inset: -40% -20% auto auto; width: 320px; height: 320px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(124, 92, 255, .35), transparent 65%); pointer-events: none;
+}
+.hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; position: relative; }
+.hero-name { font-size: 21px; font-weight: 800; margin: 0; }
+.hero-sub { color: var(--mut); font-size: 12px; margin-top: 2px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.hero-price { text-align: left; flex: 0 0 auto; }
+.hero-price b { display: block; font-size: 19px; font-weight: 800; color: var(--gold); white-space: nowrap; }
+.hero-price small { color: var(--mut); font-size: 10.5px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; margin-top: 12px; position: relative; }
+.kpi {
+  background: rgba(255, 255, 255, .05); border: 1px solid var(--line); border-radius: 14px; padding: 9px 10px;
+}
+.kpi .k { color: var(--mut); font-size: 10.5px; display: flex; align-items: center; gap: 4px; }
+.kpi .v { font-size: 17px; font-weight: 800; margin-top: 1px; direction: ltr; text-align: right; unicode-bidi: plaintext; }
+.kpi .s { font-size: 10.5px; color: var(--mut); margin-top: 1px; }
+.kpi.up .v { color: var(--up); }
+.kpi.dn .v { color: var(--dn); }
+.kpi.hl { background: linear-gradient(135deg, rgba(124, 92, 255, .24), rgba(34, 211, 238, .12)); border-color: rgba(148, 163, 255, .38); }
+.kpi.gold .v { color: var(--gold); }
+.kpi.cyan .v { color: var(--cyan); }
+.kpi.violet .v { color: var(--violet); }
+.kpi.pink .v { color: var(--pink); }
+.spark { margin-top: 10px; height: 56px; width: 100%; display: block; }
+
+/* ---------------------------------------------------------------- نکته‌ها */
+.insights { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 9px; }
+.ins {
+  display: flex; gap: 9px; align-items: flex-start; padding: 10px 12px; border-radius: 15px;
+  background: rgba(255, 255, 255, .045); border: 1px solid var(--line); border-inline-start: 3px solid var(--cyan);
+  font-size: 12.5px; line-height: 1.75;
+}
+.ins .ii { font-size: 18px; line-height: 1.3; flex: 0 0 auto; }
+.ins b { font-weight: 800; }
+.ins.good { border-inline-start-color: var(--up); background: linear-gradient(90deg, rgba(52, 211, 153, .10), rgba(255, 255, 255, .03)); }
+.ins.bad { border-inline-start-color: var(--dn); background: linear-gradient(90deg, rgba(251, 113, 133, .10), rgba(255, 255, 255, .03)); }
+.ins.warn { border-inline-start-color: var(--gold); background: linear-gradient(90deg, rgba(255, 209, 102, .10), rgba(255, 255, 255, .03)); }
+.ins.info { border-inline-start-color: var(--violet); background: linear-gradient(90deg, rgba(167, 139, 250, .10), rgba(255, 255, 255, .03)); }
+.ins .up { color: var(--up); font-weight: 800; }
+.ins .dn { color: var(--dn); font-weight: 800; }
+
+/* ---------------------------------------------------------------- نمودار */
+.segs { display: flex; gap: 6px; }
+.seg { display: inline-flex; background: rgba(255, 255, 255, .06); border: 1px solid var(--line); border-radius: 999px; padding: 2px; }
+.seg button { border: 0; background: transparent; padding: 3px 10px; border-radius: 999px; font-size: 11.5px; color: var(--mut); }
+.seg button.on { background: linear-gradient(135deg, #7c5cff, #22d3ee); color: #fff; font-weight: 700; }
+.peers { margin-bottom: 9px; }
+.chart-wrap { position: relative; width: 100%; height: 310px; }
+.chart-wrap canvas { width: 100%; height: 100%; display: block; touch-action: pan-y; }
+.tip {
+  position: absolute; top: 6px; pointer-events: none; z-index: 5; min-width: 148px; max-width: 220px;
+  background: rgba(10, 15, 32, .94); border: 1px solid rgba(148, 163, 255, .35); border-radius: 12px;
+  padding: 7px 9px; font-size: 11.5px; box-shadow: 0 8px 22px rgba(0, 0, 0, .45); display: none;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.tip.show { display: block; }
+.tip .t-date { color: var(--mut); font-size: 10.5px; margin-bottom: 3px; }
+.tip .t-row { display: flex; align-items: center; gap: 6px; justify-content: space-between; }
+.tip .t-row span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px; }
+.tip .t-row i { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; }
+.tip .t-row b { font-weight: 700; direction: ltr; unicode-bidi: plaintext; }
+
+/* ---------------------------------------------------------------- میله‌ها (رتبه‌بندی) */
+.bars { display: flex; flex-direction: column; gap: 5px; }
+.bar-row {
+  display: grid; grid-template-columns: minmax(84px, 120px) 1fr auto; align-items: center; gap: 8px;
+  padding: 4px 6px; border-radius: 10px; font-size: 12px;
+}
+.bar-row.sel { background: rgba(124, 92, 255, .18); border: 1px solid rgba(148, 163, 255, .35); }
+.bar-row .bl { display: flex; align-items: center; gap: 5px; font-weight: 700; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.bar-row .bl small { color: var(--mut); font-weight: 400; font-size: 10.5px; }
+.bar-track { height: 9px; border-radius: 99px; background: rgba(255, 255, 255, .06); overflow: hidden; position: relative; }
+.bar-track i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--up), #22d3ee); }
+.bar-track i.neg { background: linear-gradient(90deg, var(--dn), #f472b6); }
+.bar-row .bv { font-weight: 800; font-size: 11.5px; direction: ltr; unicode-bidi: plaintext; min-width: 54px; text-align: left; }
+.bar-row .bv.up { color: var(--up); } .bar-row .bv.dn { color: var(--dn); }
+.rank-num { color: var(--mut); font-size: 10px; width: 17px; flex: 0 0 17px; text-align: center; }
+.medal { font-size: 12px; width: 17px; flex: 0 0 17px; text-align: center; }
+.bar-more { margin-top: 7px; }
+.btn-more {
+  width: 100%; border: 1px dashed rgba(148, 163, 255, .35); background: rgba(124, 92, 255, .09);
+  border-radius: 12px; padding: 6px; color: #c7d2fe; font-size: 12px;
+}
+.group-summary { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 9px; font-size: 12px; }
+.pill { background: rgba(255, 255, 255, .06); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; }
+.pill b { color: var(--gold); }
+.pill.top b { color: var(--up); } .pill.bot b { color: var(--dn); }
+
+/* ---------------------------------------------------------------- جدول‌ها */
+.tbl-wrap { overflow-x: auto; margin: 0 -4px; }
+table.tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+table.tbl th {
+  text-align: right; color: var(--mut); font-weight: 500; font-size: 10.5px; padding: 5px 6px;
+  border-bottom: 1px solid var(--line); white-space: nowrap;
+}
+table.tbl td { padding: 6px; border-bottom: 1px solid rgba(255, 255, 255, .05); white-space: nowrap; }
+table.tbl tr.sel td { background: rgba(124, 92, 255, .16); }
+table.tbl td.num, table.tbl th.num { direction: ltr; text-align: left; unicode-bidi: plaintext; font-variant-numeric: tabular-nums; }
+.up { color: var(--up); } .dn { color: var(--dn); } .num { font-variant-numeric: tabular-nums; }
+.nm { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.nm i { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; }
+.nm small { color: var(--mut); font-weight: 400; font-size: 10.5px; }
+.sub-h { font-size: 12.5px; font-weight: 700; color: #cdd7f5; margin: 11px 2px 5px; display: flex; align-items: center; gap: 6px; }
+.sub-h::before { content: ""; width: 4px; height: 13px; border-radius: 4px; background: linear-gradient(180deg, #7c5cff, #22d3ee); }
+.mini-insights { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.mini-insights .ins { padding: 8px 11px; font-size: 12px; }
+.score {
+  display: inline-block; min-width: 28px; text-align: center; font-size: 10.5px; font-weight: 700;
+  padding: 1px 6px; border-radius: 99px; background: rgba(255, 255, 255, .08);
+}
+.score.up { background: rgba(52, 211, 153, .16); color: var(--up); }
+.score.dn { background: rgba(251, 113, 133, .16); color: var(--dn); }
+.score.mid { background: rgba(255, 209, 102, .14); color: var(--gold); }
+
+/* ---------------------------------------------------------------- حرارتی سال‌ها */
+.heat-wrap { overflow-x: auto; margin: 0 -4px; }
+table.heat { border-collapse: separate; border-spacing: 3px; font-size: 11px; width: 100%; min-width: 640px; }
+table.heat th { color: var(--mut); font-weight: 500; font-size: 10.5px; padding: 2px 3px; text-align: center; white-space: nowrap; }
+table.heat th.rowh {
+  text-align: right; font-weight: 600; color: var(--txt); white-space: nowrap; padding-inline-end: 8px; font-size: 11.5px;
+  position: sticky; right: 0; background: #0c1225;
+}
+table.heat td {
+  text-align: center; padding: 5px 3px; border-radius: 8px; font-variant-numeric: tabular-nums; direction: ltr;
+  white-space: nowrap; font-weight: 600; min-width: 46px;
+}
+table.heat td.upc { color: #d1fae5; } table.heat td.dnc { color: #ffe4e6; }
+table.heat td.na { color: #4b5775; }
+
+/* ---------------------------------------------------------------- برگه‌ی انتخاب */
+.sheet {
+  position: fixed; inset: 0; z-index: 80; background: rgba(3, 6, 15, .72);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.sheet-inner {
+  width: 100%; max-width: 720px; max-height: 88vh; display: flex; flex-direction: column; gap: 8px;
+  background: linear-gradient(180deg, #121a34, #0b1023); border: 1px solid rgba(148, 163, 255, .3);
+  border-radius: 22px 22px 0 0; padding: 12px 12px 18px; box-shadow: 0 -12px 40px rgba(0, 0, 0, .5);
+}
+.sheet-head { display: flex; gap: 8px; }
+.sheet-head input {
+  flex: 1; background: rgba(255, 255, 255, .07); border: 1px solid rgba(148, 163, 255, .35); border-radius: 13px;
+  padding: 9px 12px; color: #fff; font: inherit; font-size: 14px; outline: none;
+}
+.sheet-head input:focus { border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(34, 211, 238, .15); }
+.sheet-head button {
+  width: 40px; border-radius: 13px; border: 1px solid var(--line); background: rgba(255, 255, 255, .06); font-size: 15px;
+}
+.pick-list { overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 2px; }
+.pick-sec { color: var(--cyan); font-size: 11px; font-weight: 700; margin: 10px 4px 3px; display: flex; gap: 6px; align-items: center; }
+.pick-sec::after { content: ""; flex: 1; height: 1px; background: rgba(148, 163, 255, .2); }
+.pick-item {
+  display: flex; align-items: center; gap: 9px; width: 100%; text-align: right; border: 0; background: transparent;
+  padding: 9px 8px; border-radius: 11px; color: var(--txt); font-size: 13px;
+}
+.pick-item:hover, .pick-item:active { background: rgba(124, 92, 255, .18); }
+.pick-item.cur { background: rgba(34, 211, 238, .12); }
+.pick-item .pi-ico { width: 28px; height: 28px; flex: 0 0 28px; border-radius: 9px; display: grid; place-items: center; font-size: 14px; background: rgba(255, 255, 255, .07); }
+.pick-item .pi-main { flex: 1; min-width: 0; }
+.pick-item .pi-name { font-weight: 700; }
+.pick-item .pi-sub { color: var(--mut); font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick-item .pi-ret { font-size: 11px; font-weight: 700; direction: ltr; }
+.pick-empty { color: var(--mut); text-align: center; padding: 26px 8px; font-size: 12.5px; }
+
+/* ---------------------------------------------------------------- پاورقی */
+.foot { color: var(--mut); font-size: 11px; line-height: 1.9; padding: 6px 6px 0; }
+.foot p { margin: 4px 0; }
+
+@media (min-width: 760px) {
+  .topbar { padding-top: 22px; }
+  .brand h1 { font-size: 25px; }
+  .picker { flex-direction: row; align-items: center; flex-wrap: wrap; }
+  .pick-btn { max-width: 430px; }
+  .chart-wrap { height: 360px; }
+  main { padding: 16px 16px 40px; gap: 15px; }
+  .card { padding: 18px; }
+  .hero-name { font-size: 25px; }
+  .kpis { grid-template-columns: repeat(6, 1fr); }
+}
+@media (max-width: 420px) {
+  .brand p { display: none; }
+  .kpi .v { font-size: 15px; }
+  .bar-row { grid-template-columns: minmax(72px, 96px) 1fr auto; gap: 6px; }
+  .hero-name { font-size: 18px; }
+}

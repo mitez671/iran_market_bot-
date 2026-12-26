@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080c1a">
+<title>رصد بازار — مقایسه تاریخچه بازارها و نمادها</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="bgfx" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">📈</div>
+    <div class="brand-txt">
+      <h1>رصد بازار</h1>
+      <p>مقایسه‌ی تاریخچه‌ی نمادها، صنایع، طلا، دلار و بازارهای جهانی</p>
+    </div>
+    <span class="asof" id="asOf" title="تاریخ آخرین داده‌ی این نسخه"></span>
+  </div>
+  <div class="picker">
+    <button id="pickBtn" class="pick-btn" type="button" aria-haspopup="dialog">
+      <span class="pick-txt" id="pickTxt">…</span><span class="pick-caret">▾</span>
+    </button>
+    <div id="quick" class="chips quick"></div>
+  </div>
+</header>
+
+<nav id="ranges" class="ranges" aria-label="بازه‌ی زمانی"></nav>
+
+<main>
+  <section id="overview" class="card hero"></section>
+  <section id="insights" class="insights" aria-label="نکته‌های مهم"></section>
+
+  <section class="card" id="chartCard">
+    <div class="card-head">
+      <h2><span class="ico">📊</span> مقایسه‌ی روند رشد</h2>
+      <div class="segs">
+        <div class="seg" id="unitSeg" role="group" aria-label="واحد مقایسه">
+          <button type="button" data-unit="rial" class="on">ریال</button><button type="button" data-unit="usd">دلار</button>
+        </div>
+        <div class="seg" id="logSeg" role="group" aria-label="مقیاس نمودار">
+          <button type="button" data-log="1" class="on">لگاریتمی</button><button type="button" data-log="0">خطی</button>
+        </div>
+      </div>
+    </div>
+    <div id="peers" class="chips peers"></div>
+    <div class="chart-wrap">
+      <canvas id="chart" aria-label="نمودار مقایسه‌ی روند رشد"></canvas>
+      <div class="tip" id="tip"></div>
+    </div>
+    <p class="note" id="chartNote"></p>
+  </section>
+
+  <section class="card" id="groupCard">
+    <div class="card-head"><h2><span class="ico">🧩</span> <span id="groupTitle">هم‌گروهی‌ها</span></h2></div>
+    <div id="groupBody"></div>
+  </section>
+
+  <section class="card" id="industriesCard">
+    <div class="card-head"><h2><span class="ico">🏭</span> <span id="indTitle">گروه‌های بورسی</span></h2></div>
+    <div id="indBody"></div>
+  </section>
+
+  <section class="card" id="marketsCard">
+    <div class="card-head"><h2><span class="ico">⚖️</span> بازارهای رقیب</h2></div>
+    <div id="marketsBody"></div>
+  </section>
+
+  <section class="card" id="globalCard">
+    <div class="card-head"><h2><span class="ico">🌍</span> گزارش بازار جهانی</h2></div>
+    <div id="globInsight" class="mini-insights"></div>
+    <div id="globChips" class="chips peers"></div>
+    <div class="chart-wrap">
+      <canvas id="gChart" aria-label="نمودار بازارهای جهانی"></canvas>
+      <div class="tip" id="gTip"></div>
+    </div>
+    <div id="globBody"></div>
+  </section>
+
+  <section class="card" id="yearsCard">
+    <div class="card-head"><h2><span class="ico">🗓️</span> سال به سال (شمسی)</h2></div>
+    <div id="yearsBody" class="heat-wrap"></div>
+  </section>
+
+  <footer class="foot">
+    <p id="footSrc"></p>
+    <p>این برنامه فقط تاریخچه را مقایسه می‌کند و توصیه‌ی خرید یا فروش نیست. بازده‌های گذشته تضمینی برای آینده نیستند.
+      قیمت‌های تعدیل‌شده‌اند (اثر افزایش سرمایه و سود نقدی حذف شده) تا رشد واقعی قابل مقایسه باشد.
+      داده‌ها در زمان ساخت فایل ذخیره شده‌اند و برنامه بدون اینترنت و بدون سرور کار می‌کند.</p>
+  </footer>
+</main>
+
+<div id="picker" class="sheet hidden" role="dialog" aria-modal="true" aria-label="انتخاب دارایی">
+  <div class="sheet-inner">
+    <div class="sheet-head">
+      <input id="pickSearch" type="search" placeholder="جست‌وجو: فولاد، شپنا، طلا، دلار، شاخص، S&amp;P، بیت‌کوین..." autocomplete="off">
+      <button id="pickClose" type="button" aria-label="بستن">✕</button>
+    </div>
+    <div id="pickList" class="pick-list"></div>
+  </div>
+</div>
+
+<script src="core.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
