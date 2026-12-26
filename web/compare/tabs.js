@@ -24,9 +24,10 @@
     sector: 'grp_1451', driver: 'copper',
     gpeers: { glo_sp500: true, glo_gold_oz: true, glo_copper: true, glo_brent: true, glo_corn: true, glo_dxy: true },
     fundCat: 'all', fundSort: 'assets', bondCat: 'all', bondSort: 'ytm',
+    aView: 'algo',
   };
   let charts = [];
-  let ar = null, arFor = '';
+  let ar = null, arFor = '', na = null, naFor = '';
 
   // ---------------------------------------------------------------- نمودار
   function buildNorm(keys, unit, rangeKey, startIso, colorOf) {
@@ -106,17 +107,23 @@
     arFor = key;
     return ar;
   }
+  function analysisNav() {
+    return `<div class="chips peers" role="tablist" aria-label="نوع تحلیل" style="margin:0 0 12px">
+      <button type="button" data-taview="algo" class="${T.aView === 'algo' ? 'on' : 'off'}">🧠 تحلیل الگوریتمی</button>
+      <button type="button" data-taview="non" class="${T.aView === 'non' ? 'on' : 'off'}">📐 تحلیل‌های غیرالگوریتمی</button></div>`;
+  }
   function renderAnalysis() {
     const body = $('analysisBody');
+    if (T.aView === 'non') return renderNonAlgo();
     const key = (D().meta && D().meta.built) || '';
     if (!(ar && arFor === key)) {
-      body.innerHTML = card('تحلیل الگوریتمی', '🧠', '<p class="note">در حال محاسبه‌ی مدل‌ها روی سابقه‌ی ماهانه‌ی سهم‌ها… چند ثانیه طول می‌کشد.</p>');
+      body.innerHTML = analysisNav() + card('تحلیل الگوریتمی', '🧠', '<p class="note">در حال محاسبه‌ی مدل‌ها روی سابقه‌ی ماهانه‌ی سهم‌ها… چند ثانیه طول می‌کشد.</p>');
       setTimeout(() => { if (T.tab === 'analysis') { computeNow(); renderAnalysis(); } }, 40);
       return;
     }
     const r = ar;
     if (!r || !r.ok) {
-      body.innerHTML = card('تحلیل الگوریتمی', '🧠', `<p class="note">${esc(r && r.error || 'داده‌ی کافی نیست')}</p>`);
+      body.innerHTML = analysisNav() + card('تحلیل الگوریتمی', '🧠', `<p class="note">${esc(r && r.error || 'داده‌ی کافی نیست')}</p>`);
       return;
     }
     const topS = r.sectors[0], botS = r.sectors[r.sectors.length - 1], topK = r.stocks[0];
@@ -175,13 +182,107 @@
     const topStocks = `<div class="tbl-wrap"><table class="tbl"><thead><tr><th class="num">#</th><th>نماد</th><th>صنعت</th><th class="num">امتیاز</th><th class="num">۱ ماه</th><th class="num">۶ ماه</th><th class="num">۱۲ ماه</th><th>چرا؟</th></tr></thead><tbody>${stockRows}</tbody></table></div>
       <p class="note">امتیاز ترکیب مدل‌ها بر پایه‌ی آخرین ماه داده (${esc(C.dateFa(C.asOf()))}) است. روی هر سهم بزن تا در تب مقایسه باز شود. «چرا؟» یعنی کدام ویژگی‌ها در امتیاز این سهم بیشترین نقش را داشتند.</p>`;
 
-    body.innerHTML = `<div class="insights">${items.join('')}</div>` +
+    body.innerHTML = analysisNav() + `<div class="insights">${items.join('')}</div>` +
       card('مدل‌ها و بک‌تست (۱۲ ماه اخیر)', '🧪', modelTable) +
       card('منحنی سرمایه‌گذاری: ۵٪ برتر در برابر شاخص کل', '📈', eqHTML) +
       card('رتبه‌بندی صنایع با ترکیب مدل‌ها', '🏭', `<div class="bars">${secBars}</div>
         <p class="note">امتیاز هر صنعت ترکیب دو چیز است: میانگین امتیاز سهم‌های عضو و امتیاز مدل روی شاخص خود صنعت. روی هر صنعت بزن تا در تب مقایسه باز شود. همه‌ی ${C.fa(sec.length)} صنعت در فایل داده موجودند.</p>`) +
       card('۲۵ سهم برتر برای ماه پیش‌رو (بر پایه‌ی آخرین داده)', '📌', topStocks) +
       `<p class="note">این تحلیل کمکی و آموزشی است، نه توصیه‌ی خرید و فروش. مدل‌ها فقط از تاریخچه‌ی قیمت استفاده می‌کنند و اخبار، سود شرکت‌ها و تصمیم‌های سیاسی را نمی‌بینند.</p>`;
+  }
+
+  // ---------------------------------------------------------------- تحلیل‌های غیرالگوریتمی (داخل تب تحلیل)
+  function dirTag(v) {
+    if (v == null) return '<span class="tag">—</span>';
+    if (v > 0.15) return '<span class="tag green">▲ مثبت</span>';
+    if (v < -0.15) return '<span class="tag pink">▼ منفی</span>';
+    return '<span class="tag">■ خنثی</span>';
+  }
+  function renderNonAlgo() {
+    const body = $('analysisBody');
+    const key = (D().meta && D().meta.built) || '';
+    if (!(na && naFor === key)) {
+      try { na = AN.classic(D()); } catch (e) { na = { ok: false, error: String(e && e.message || e) }; }
+      naFor = key;
+    }
+    const r = na;
+    if (!r || !r.ok) {
+      body.innerHTML = analysisNav() + card('تحلیل‌های غیرالگوریتمی', '📐', `<p class="note">${esc(r && r.error || 'داده‌ی کافی نیست')}</p>`);
+      return;
+    }
+    const b = r.breadth, top = r.top;
+    const upShare = b.n ? Math.round(b.aboveSma20 / b.n * 100) : 0;
+    const insights = [
+      ins('info', '📐', `این بخش چهار روش را روی ${C.fa(b.n)} نماد بررسی می‌کند: <b>تحلیل تکنیکال</b> (روند و میانگین‌های متحرک)، <b>اندیکاتورها</b> (RSI، MACD ماهانه، باند بولینگر، استوکاستیک)، <b>پرایس اکشن</b> (شکست سقف و کف، ساختار سقف و کف، فاصله از حمایت و مقاومت) و <b>تحلیل بنیادین</b> (ارزش بازار، رشد بلندمدت، ثبات و افت).`),
+      ins('up', '📊', `در ${esc(C.dateFa(r.asOf))}، <b>${C.fa(b.aboveSma20)}</b> نماد (${C.fa(upShare)}٪) بالای میانگین ۲۰ روزه‌اند. <b>${C.fa(b.rsiLow)}</b> نماد RSI زیر ۳۰ (اشباع فروش) و <b>${C.fa(b.rsiHigh)}</b> نماد RSI بالای ۷۰ (اشباع خرید) دارند. از ${C.fa(b.macdN)} نماد دارای سابقه‌ی کافی برای MACD ماهانه، <b>${C.fa(b.macdPos)}</b> نماد MACD مثبت دارند.`),
+      ins('warn', '⚠️', `محدودیت داده: سابقه‌ی روزانه در این فایل حدود ۳۰ جلسه‌ی معاملاتی است، پس اندیکاتورهای کوتاه‌مدت روی همین ۳۰ روز حساب شده‌اند و MACD روی سری ماهانه است. صورت‌های مالی (P/E، EPS، سود خالص) در داده‌ی آفلاین نیستند؛ بخش بنیادین فقط از ارزش بازار، رشد چندساله، ثبات بازده سالانه و افت قیمت استفاده می‌کند.`),
+    ];
+    const techRows = top.map(s => `<tr data-tgo="${esc(s.key)}" style="cursor:pointer">
+      <td><span class="rank-num">${C.fa(s.rank)}</span></td>
+      <td><span class="nm">${esc(s.sym)}<small>${esc(s.name)}</small></span></td>
+      <td class="num ${s.rsi >= 70 ? 'up' : s.rsi <= 30 ? 'dn' : ''}">${s.rsi == null ? '—' : C.fmtNum(s.rsi, 1)}</td>
+      <td>${esc(s.rsiState)}</td>
+      <td>${esc(s.trendState)}</td>
+      <td class="num ${cls(s.macdHistPct)}">${s.macdHistPct == null ? '—' : pct(s.macdHistPct, 2)}</td>
+      <td class="num">${s.bollPct == null ? '—' : C.fa(Math.round(Math.max(0, Math.min(1, s.bollPct)) * 100)) + '٪'}</td>
+      <td class="num">${s.stochK == null ? '—' : C.fmtNum(s.stochK, 0)}</td>
+      <td class="num ${cls(s.mom10)}">${s.mom10 == null ? '—' : pct(s.mom10, 1)}</td></tr>`).join('');
+    const techTable = `<div class="kpis">
+        <div class="kpi cyan"><div class="k">بالای میانگین ۲۰ روزه</div><div class="v">${C.fa(b.aboveSma20)}</div><div class="s">از ${C.fa(b.n)} نماد (${C.fa(upShare)}٪)</div></div>
+        <div class="kpi"><div class="k">روند ماهانه صعودی</div><div class="v">${C.fa(b.trendUp)}</div><div class="s">نزولی: ${C.fa(b.trendDn)}</div></div>
+        <div class="kpi gold"><div class="k">RSI زیر ۳۰</div><div class="v">${C.fa(b.rsiLow)}</div><div class="s">بالای ۷۰: ${C.fa(b.rsiHigh)}</div></div>
+        <div class="kpi up"><div class="k">MACD ماهانه مثبت</div><div class="v">${C.fa(b.macdPos)}</div><div class="s">از ${C.fa(b.macdN)} نماد</div></div>
+      </div>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th class="num">#</th><th>نماد</th><th class="num">RSI(۱۴)</th><th>وضعیت RSI</th><th>روند ماهانه</th><th class="num">MACD ماهانه</th><th class="num">جایگاه در باند بولینگر</th><th class="num">استوکاستیک ۱۴</th><th class="num">مومنتوم ۱۰ روزه</th></tr></thead><tbody>${techRows}</tbody></table></div>
+      <p class="note">RSI بالای ۷۰ یعنی خرید تند و احتمال استراحت، زیر ۳۰ یعنی فروش تند و احتمال بازگشت. «جایگاه در باند بولینگر» ۰٪ یعنی کف باند و ۱۰۰٪ یعنی سقف باند. «روند ماهانه» از میانگین ۳ و ۶ ماهه‌ی قیمت به دست می‌آید. MACD روی قیمت ماهانه (۱۲، ۲۶، ۹) است و عدد آن نسبت به قیمت سهم است. جدول فقط ۲۵ سهم پیش‌بینی‌شده را نشان می‌دهد؛ روی هر نماد بزن تا در تب مقایسه باز شود.</p>`;
+    const paRows = top.map(s => `<tr data-tgo="${esc(s.key)}" style="cursor:pointer">
+      <td><span class="rank-num">${C.fa(s.rank)}</span></td>
+      <td><span class="nm">${esc(s.sym)}<small>${esc(s.name)}</small></span></td>
+      <td class="num">${C.fa(Math.round(s.rangePos * 100)) + '٪'}</td>
+      <td>${esc(s.structState)}</td>
+      <td class="num ${cls(s.breakout)}">${s.breakout == null ? '—' : pct(s.breakout, 1)}</td>
+      <td class="num ${cls(s.supportDist)}">${s.supportDist == null ? '—' : pct(s.supportDist, 1)}</td>
+      <td class="num ${cls(-s.resistDist)}">${s.resistDist == null ? '—' : pct(s.resistDist, 1)}</td>
+      <td class="num ${cls(s.dd12)}">${s.dd12 == null ? '—' : pct(s.dd12, 0)}</td></tr>`).join('');
+    const paTable = `<div class="kpis">
+        <div class="kpi up"><div class="k">شکست سقف ۲۰ روزه</div><div class="v">${C.fa(b.breakout)}</div><div class="s">قیمت بالای بیشترین ۲۰ روز گذشته</div></div>
+        <div class="kpi pink"><div class="k">شکست کف ۲۰ روزه</div><div class="v">${C.fa(b.breakdown)}</div><div class="s">قیمت زیر کمترین ۲۰ روز گذشته</div></div>
+        <div class="kpi"><div class="k">پیش‌بینی صعودی</div><div class="v">${C.fa(b.up)}</div><div class="s">نزولی: ${C.fa(b.dn)} · خنثی: ${C.fa(b.n - b.up - b.dn)}</div></div>
+      </div>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th class="num">#</th><th>نماد</th><th class="num">جایگاه در بازه‌ی ۳۰ روزه</th><th>ساختار سقف و کف</th><th class="num">شکست سقف ۲۰ روزه</th><th class="num">فاصله از حمایت</th><th class="num">فاصله تا مقاومت</th><th class="num">افت از سقف ۱۲ ماه</th></tr></thead><tbody>${paRows}</tbody></table></div>
+      <p class="note">«جایگاه در بازه‌ی ۳۰ روزه» ۱۰۰٪ یعنی قیمت نزدیک بیشترین ۳۰ روز اخیر و ۰٪ یعنی نزدیک کمترین آن است. «ساختار سقف و کف» با مقایسه‌ی بیشترین و کمترین ۱۰ روز اخیر با ۱۰ روز قبل‌تر سنجیده می‌شود؛ سقف و کف بالاتر نشانه‌ی روند صعودی است. حمایت = کمترین قیمت ۲۰ روز قبل از آخرین روز و مقاومت = بیشترین آن.</p>`;
+    const fundRows = top.map(s => `<tr data-tgo="${esc(s.key)}" style="cursor:pointer">
+      <td><span class="rank-num">${C.fa(s.rank)}</span></td>
+      <td><span class="nm">${esc(s.sym)}<small>${esc(s.name)}</small></span></td>
+      <td>${esc(s.grpName || '—')}</td>
+      <td class="num">${s.mcap ? esc(C.fmtToman(s.mcap)) : '—'}</td>
+      <td class="num ${cls(s.g3)}">${s.g3 == null ? '—' : pct(s.g3, 0)}</td>
+      <td class="num">${s.posYears == null ? '—' : C.fa(Math.round(s.posYears * 100)) + '٪'}</td>
+      <td class="num">${s.volM == null ? '—' : pct(s.volM, 1)}</td>
+      <td class="num ${cls(s.dd12)}">${s.dd12 == null ? '—' : pct(s.dd12, 0)}</td></tr>`).join('');
+    const fundTable = `<div class="tbl-wrap"><table class="tbl"><thead><tr><th class="num">#</th><th>نماد</th><th>صنعت</th><th class="num">ارزش بازار</th><th class="num">رشد ۳ ساله</th><th class="num">سال‌های مثبت (۵ سال)</th><th class="num">نوسان ماهانه</th><th class="num">افت از سقف ۱۲ ماه</th></tr></thead><tbody>${fundRows}</tbody></table></div>
+      <p class="note">تحلیل بنیادین معمولاً با صورت‌های مالی (P/E، EPS، حاشیه‌ی سود، بدهی) انجام می‌شود، ولی این داده‌ها در فایل آفلاین نیستند. اینجا فقط از چیزهایی که داریم استفاده می‌کنیم: ارزش بازار (بزرگ‌تری شرکت)، رشد ۳ ساله (کسب‌وکار در حال رشد)، سهم سال‌های مثبت (ثبات سوددهی قیمت)، نوسان ماهانه و افت از سقف. این‌ها جانشین تحلیل بنیادین واقعی نیستند.</p>`;
+    const predRows = top.map(s => `<tr data-tgo="${esc(s.key)}" style="cursor:pointer">
+      <td><span class="rank-num">${C.fa(s.rank)}</span></td>
+      <td><span class="nm">${esc(s.sym)}<small>${esc(s.name)}</small></span></td>
+      <td class="num">${esc(C.fmtToman(s.price))}</td>
+      <td class="num ${cls(s.pred)}"><b>${pct(s.pred, 1)}</b></td>
+      <td class="num">${pct(s.low, 0)} تا ${pct(s.high, 0)}</td>
+      <td class="num">${esc(C.fmtToman(s.target))}</td>
+      <td>${dirTag(s.methods.tech)}</td>
+      <td>${dirTag(s.methods.ind)}</td>
+      <td>${dirTag(s.methods.pa)}</td>
+      <td>${dirTag(s.methods.fund)}</td>
+      <td>${esc(s.conf)}</td></tr>`).join('');
+    const predTable = `<div class="tbl-wrap"><table class="tbl"><thead><tr><th class="num">#</th><th>نماد</th><th class="num">قیمت فعلی</th><th class="num">پیش‌بینی ۱ ماه</th><th class="num">بازه‌ی مورد انتظار</th><th class="num">قیمت هدف</th><th>تکنیکال</th><th>اندیکاتور</th><th>پرایس اکشن</th><th>بنیادین</th><th>اعتماد</th></tr></thead><tbody>${predRows}</tbody></table></div>
+      <p class="note">این ۲۵ سهم بالاترین امتیاز ترکیب چهار روش را دارند. «پیش‌بینی ۱ ماه» از امتیاز ترکیبی (بین −۱۲٪ و +۱۲٪) به دست آمده و «قیمت هدف» همان قیمت فعلی ضرب در (۱ + پیش‌بینی) است. «بازه‌ی مورد انتظار» با نوسان ماهانه‌ی خود سهم پهن می‌شود. «اعتماد» یعنی چند روش هم‌جهت بوده‌اند. این اعداد قاعده‌ی ساده‌ی آموزشی‌اند، بک‌تست دقیق ندارند و تضمینی برای آینده نیستند.</p>`;
+    body.innerHTML = analysisNav() +
+      `<div class="insights">${insights.join('')}</div>` +
+      card('تحلیل تکنیکال و اندیکاتورها', '📊', techTable) +
+      card('پرایس اکشن', '🕯️', paTable) +
+      card('تحلیل بنیادین (با داده‌ی موجود)', '🏛️', fundTable) +
+      card('پیش‌بینی ۲۵ سهم برای ماه آینده', '🔮', predTable) +
+      `<p class="note">این تحلیل کمکی و آموزشی است، نه توصیه‌ی خرید و فروش. قیمت‌ها در زمان ساخت فایل داده ذخیره شده‌اند (${esc(C.dateFa(r.asOf))}).</p>`;
   }
 
   // ================================================================ تب پیوند جهانی به ایران
@@ -722,7 +823,7 @@
     renderPane();
     try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { }
   }
-  function refresh() { ar = null; arFor = ''; if (T.tab !== 'compare') renderPane(); }
+  function refresh() { ar = null; arFor = ''; na = null; naFor = ''; if (T.tab !== 'compare') renderPane(); }
 
   document.addEventListener('click', ev => {
     const t = ev.target; if (!t || !t.closest) return;
@@ -736,6 +837,7 @@
     const fs = t.closest('[data-tfsort]'); if (fs) { T.fundSort = fs.dataset.tfsort; renderPane(); return; }
     const bc = t.closest('[data-tbcat]'); if (bc) { T.bondCat = bc.dataset.tbcat; renderPane(); return; }
     const bs = t.closest('[data-tbsort]'); if (bs) { T.bondSort = bs.dataset.tbsort; renderPane(); return; }
+    const av = t.closest('[data-taview]'); if (av) { T.aView = av.dataset.taview; renderPane(); return; }
     const go = t.closest('[data-tgo]'); if (go) { openInCompare(go.dataset.tgo); return; }
   });
   window.addEventListener('resize', () => { clearTimeout(window.__mcTabsRt); window.__mcTabsRt = setTimeout(() => { for (const ch of charts) { try { ch.redraw(); } catch (e) { } } }, 180); });

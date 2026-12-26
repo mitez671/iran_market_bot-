@@ -87,6 +87,31 @@ const badTokens = ['NaN', 'undefined', 'Infinity', '[object'];
   out.push('  سهم‌های برتر: ' + r.stocks.slice(0, 5).map(s => `${s.sym} (${s.score.toFixed(2)})`).join('، '));
   out.push('  بک‌تست: سبد ۵٪ برتر ' + r.equity[r.equity.length - 1].strat.toFixed(2) + ' برابر و شاخص کل ' + r.equity[r.equity.length - 1].idx.toFixed(2) + ' برابر در ۱۲ ماه');
 
+  // ---------- تحلیل‌های غیرالگوریتمی
+  const tc = Date.now();
+  const cl = A.classic(ctx.MC_DATA);
+  ok(cl && cl.ok, `تحلیل‌های غیرالگوریتمی اجرا شد (${Date.now() - tc}ms)`);
+  ok(cl.n >= 700, `تحلیل روی ${cl.n} نماد حساب شد`);
+  ok(cl.breadth && ['aboveSma20', 'rsiHigh', 'rsiLow', 'macdPos', 'breakout', 'breakdown', 'trendUp', 'trendDn', 'up', 'dn'].every(k => isFinite(cl.breadth[k])), 'آمار بازار (بالای میانگین، RSI، MACD، شکست) سالم است');
+  ok(cl.top.length === 25 && cl.top.every(s => isFinite(s.pred) && isFinite(s.low) && isFinite(s.high) && isFinite(s.target) && s.low <= s.pred && s.pred <= s.high), 'پیش‌بینی ۲۵ سهم با بازه و قیمت هدف سالم است');
+  ok(cl.top.every(s => s.methods && ['tech', 'ind', 'pa', 'fund'].every(k => isFinite(s.methods[k]))), 'هر ۲۵ سهم امتیاز هر چهار روش (تکنیکال، اندیکاتور، پرایس اکشن، بنیادین) دارند');
+  ok(cl.top.every(s => s.rsi == null || (s.rsi >= 0 && s.rsi <= 100)), 'RSI بین ۰ تا ۱۰۰ است');
+  ok(cl.rows.every((s, i) => i === 0 || cl.rows[i - 1].comp >= s.comp), 'مرتب‌سازی امتیاز ترکیبی نزولی است');
+  ok(Math.abs(cl.top[0].pred) <= 0.1201, 'پیش‌بینی حداکثر ۱۲٪ است');
+  out.push('  غیرالگوریتمی: بالای میانگین ۲۰ روزه ' + cl.breadth.aboveSma20 + ' | RSI بالای ۷۰: ' + cl.breadth.rsiHigh + ' | RSI زیر ۳۰: ' + cl.breadth.rsiLow + ' | MACD مثبت: ' + cl.breadth.macdPos + '/' + cl.breadth.macdN);
+  out.push('  پیش‌بینی ۲۵ سهم: ' + cl.top.slice(0, 5).map(s => `${s.sym} ${(s.pred * 100).toFixed(1)}٪ [${(s.low * 100).toFixed(0)}..${(s.high * 100).toFixed(0)}٪] ${s.conf}`).join(' | '));
+
+  // ---------- رندر نمای غیرالگوریتمی داخل تب تحلیل
+  TB.T.aView = 'non'; TB.setTab('analysis'); await sleep(20);
+  const nonHtml = els.analysisBody.innerHTML;
+  ok(nonHtml.includes('پیش‌بینی ۲۵ سهم برای ماه آینده') && nonHtml.includes('تحلیل تکنیکال و اندیکاتورها') && nonHtml.includes('پرایس اکشن') && nonHtml.includes('تحلیل بنیادین'), 'نمای غیرالگوریتمی با کارت‌های تکنیکال، پرایس اکشن، بنیادین و پیش‌بینی رندر شد');
+  ok((nonHtml.match(/data-tgo=/g) || []).length >= 100, `جدول‌های نمای غیرالگوریتمی پر شدند (${(nonHtml.match(/data-tgo=/g) || []).length} ردیف)`);
+  let nonBad = null;
+  for (const tok of badTokens) { if (nonHtml.includes(tok)) { const i = nonHtml.indexOf(tok); nonBad = tok + ' → …' + nonHtml.slice(Math.max(0, i - 80), i + 40).replace(/\s+/g, ' ') + '…'; break; } }
+  ok(!nonBad && nonHtml.includes('data-taview="non"'), 'نمای غیرالگوریتمی بدون NaN/undefined و با دکمه‌ی تعویض نما است' + (nonBad ? ' :: ' + nonBad : ''));
+  out.push('--- نمونه‌ی غیرالگوریتمی ---\n' + nonHtml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 500));
+  TB.T.aView = 'algo';
+
   // ---------- رندر همه‌ی تب‌ها در بازه‌ها و واحدهای مختلف
   const tabs = ['analysis', 'link', 'data', 'sectors', 'indices', 'macro', 'global', 'funds', 'bonds', 'top'];
   const cases = [['1y', 'rial'], ['3m', 'usd'], ['5y', 'rial'], ['1m', 'usd']];
